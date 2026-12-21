@@ -1,7 +1,16 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.7.0';
 const CHANGELOG = [
+  {v:'0.7.0', d:'21.12.2026', t:'Neue 3D-Ansicht für Autos und Motoren', items:[
+    'Autos werden als echtes 3D-Modell gezeigt: Lack mit Klarlack-Glanz, Spiegelungen, Glas, Chrom, Leuchten und Reifen',
+    'Drehen mit Finger oder Maus, zoomen mit zwei Fingern oder dem Mausrad; Ansichten Schräg, Seite, Front und Heck',
+    'Motoren in 3D: Block, Zylinderköpfe, Ventildeckel, Zündkerzen, Ansaugbrücke, Vergaser oder Einspritzung, Turbo und Krümmer – Reihe, V und Boxer sichtbar',
+    'Der Motor baut sich Schritt für Schritt auf, so wie Sie ihn konstruieren',
+    'Neu: Lackarten Uni, Metallic (ab 1955), Perleffekt (ab 1988) und Matt (ab 2008) – mit Einfluss auf Attraktivität, Prestige und Kosten',
+    'Showroom-Drehteller mit weichem Schatten',
+    'Schalter „2D“ für die klassische Zeichnung, falls ein Gerät kein 3D kann'
+  ]},
   {v:'0.6.1', d:'21.12.2026', t:'App-Symbole für alle Geräte', items:[
     'Neues App-Symbol (goldenes Zahnrad mit Auto)',
     'iOS/iPadOS: Home-Bildschirm-Symbole 180, 167, 152 und 120 px, Vollbild als Web-App',
@@ -578,3 +587,11 @@ const TIRE_BRANDS = [
   {id:'gra', n:'Granit', col:'#f2c230', grip:.98, h:.03, off:-.03, c:.85, pros:['Gute Handhabung','Preis'], cons:['Geländetauglich','Griff']}
 ];
 const RIM_SIZES = [[13,1900],[14,1900],[15,1900],[16,1980],[17,1990],[18,1997],[19,2002],[20,2008],[21,2012],[22,2015]];
+
+/* Lackarten (v0.7) */
+const FINISHES = [
+  {n:'Uni', y:1946, c:0, att:0, pres:0, d:'Einfarbiger Decklack – günstig und robust.'},
+  {n:'Metallic', y:1955, c:60, att:3, pres:3, d:'Feine Metallpigmente glitzern im Licht.'},
+  {n:'Perleffekt', y:1988, c:140, att:5, pres:6, d:'Schimmert je nach Blickwinkel in einem anderen Farbton.'},
+  {n:'Matt', y:2008, c:220, att:6, pres:7, d:'Seidenmatte Oberfläche – auffällig, aber pflegeintensiv.'}
+];

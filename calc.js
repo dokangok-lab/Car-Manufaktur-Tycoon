@@ -185,14 +185,15 @@ function calcCar(C, S, engOverride) {
   comfort = clamp(comfort, 1, 100);
   let prestige = it.pres * 100 + im.pres * 100 + ifn.pres * 100 + en.pres * 100 + ac.pres * 100 + ps / 40 + (b.sp || 0) * 10
     + (eng && eng.cyl >= 8 ? 6 : 0) + (eng && eng.cyl >= 12 ? 8 : 0) + (C.material >= 3 ? 6 : 0) + (C.chrome && GE.bump === 'chrome' ? 1 : 0) + qc('inside') * .5 + (b.lux ? 12 : 0);
-  prestige = clamp(prestige * (1 + (e.pres || 0)), 0, 100);
+  prestige = clamp((prestige + (FINISHES[C.finish || 0] || FINISHES[0]).pres) * (1 + (e.pres || 0)), 0, 100);
   let safetyRaw = b.s + GE.saf + mat.s + ab.s + pa.s + as.s + clamp((kg - 800) / 5000, -0.03, 0.08) + (brakeSc - 1) * 0.05 + qc('safety') * 0.004;
   const safety = clamp(safetyRaw * 100, 0, 100);
   const stars = Math.round(safety / 20 * 10) / 10;
   let rel = eng ? eng.rel : 80;
   rel = clamp(rel + (mat.rel || 0) * 100 - (C.drive === 2 ? 2 : 0) - (C.gearbox === 1 ? 2 : 0) - (C.susp >= 4 ? 3 : 0) + (S.factory ? (S.factory.q - 68) / 4 : 0) + qc('gear') * .15 + qc('chassis') * .15 + qc('safety') * .05 + plantRel(S), 5, 99);
   const util = clamp(b.u * 70 + mv('len') * 0.8 + mv('hgt') * 0.8 - mv('roof') * 0.6 + seats * 4 + (dr.util || 0) * 100 - (b.open ? 5 : 0), 1, 100);
-  const att = clamp((106 - gAge * 3.2 + mv('roof') * 0.3 - Math.abs(mv('hgt')) * 0.2) * (1 + (e.att || 0)), 40, 120);
+  const fin = FINISHES[C.finish || 0] || FINISHES[0];
+  const att = clamp((106 - gAge * 3.2 + mv('roof') * 0.3 - Math.abs(mv('hgt')) * 0.2 + fin.att) * (1 + (e.att || 0)), 40, 120);
 
   /* Kosten pro Stück */
   const discC = d => (d - 170) * 0.6;
@@ -200,7 +201,7 @@ function calcCar(C, S, engOverride) {
     + 150 + gears * 25 + gb.c + df.c + dr.c + as.c + su.c
     + bR.c + bF.c + cR.c + cF.c + (bR.b > 1 ? discC(C.discR) : 0) + (bF.b > 1 ? discC(C.discF) : 0)
     + tb.c * (40 + (C.tireW - 145) * 0.6 + (rim - 13) * 8 + tt.c)
-    + it.c + im.c + ifn.c + en.c + ac.c + sp.c + seats * 20 + (C.chrome ? 25 : 0);
+    + it.c + im.c + ifn.c + en.c + ac.c + sp.c + seats * 20 + (C.chrome ? 25 : 0) + fin.c;
   cost *= INF(year) * Math.max(0.75, 1 + cqsum * 0.01);
   cost *= 1 + (e.unit || 0) + (b.big ? (e.big || 0) : 0) * 0.5 + plantUnit(S);
   if (eng) cost += eng.cost;

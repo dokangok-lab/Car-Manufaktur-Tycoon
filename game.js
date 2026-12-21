@@ -29,6 +29,7 @@ function render() {
   else if (UI.scr === 'hub') h = scrHub();
   else h = scrPage(UI.scr);
   $('#app').innerHTML = h;
+  if (UI.scr === 'des') mount3D();
   if (UI.scr === 'des' && stepNow().id === 'efinal') bindPedal();
   if (UI.scr === 'des') { const t = document.querySelector('.tab.cur'), tb = $('#tabs'); if (t && tb) tb.scrollLeft = t.offsetLeft - tb.clientWidth / 2 + t.clientWidth / 2; }
   if (UI.scr === 'regions') { const mp = document.querySelector('.map'); if (mp && mp.scrollWidth > mp.clientWidth) { const r = REGIONS.find(x => x.id === (UI.sel || (D().C.regions[0]) || 'eu')) || REGIONS[2]; mp.scrollLeft = mp.scrollWidth * r.x / 100 - mp.clientWidth / 2; } }
@@ -474,6 +475,10 @@ const A = {
   genSet(el) { const C = D().C; C.gen = +el.dataset.v; applyGen(C, S); render(); blip(560, .03); },
   morphReset() { D().C.morph = {}; render(); },
   wwSet(el) { D().C.ww = +el.dataset.v; render(); },
+  finishSet(el) { D().C.finish = +el.dataset.v; render(); },
+  camSet(el) { UI.cam = el.dataset.v; if (window.View3D) View3D.view(); render(); },
+  spin3d() { if (window.View3D) { UI.spin = !UI.spin; View3D.spin(UI.spin); } },
+  toggle2d() { UI.v2d = !UI.v2d; if (window.View3D) View3D.view(); render(); },
   fac(el) {
     const f = S.factory, a = el.dataset.v;
     const c = {line:facCost(6 + f.lines * 2), speedUp:facCost(4 + f.speed * 3), quality:facCost(3 + (f.q - 68) / 6 * 2.5), lab:facCost(2.5 + f.lab * 2.5)}[a];

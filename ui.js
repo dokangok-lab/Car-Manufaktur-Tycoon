@@ -264,25 +264,43 @@ function metersHTML() {
   if (st === 'aero') return meter('Fahrverhalten', R.handling, '◉');
   return '';
 }
+function v3d(svg, spec) {
+  UI._v3d = spec;
+  if (UI.v2d || !window.View3D || !View3D.ok) return svg;
+  const views = spec.k === 'car' ? [['three', 'Schräg'], ['side', 'Seite'], ['front', 'Front'], ['rear', 'Heck']] : [];
+  return `<div class="v3d" id="v3d"><div class="v3dfb">${svg}</div><div class="v3dbar">${views.map(v => `<button class="${(UI.cam || 'three') === v[0] ? 'on' : ''}" data-a="camSet" data-v="${v[0]}">${v[1]}</button>`).join('')}<button data-a="spin3d" title="Automatisch drehen">⟲</button><button data-a="toggle2d">2D</button></div><div class="v3dhint">Ziehen zum Drehen · Zwei Finger zum Zoomen</div></div>`;
+}
+function mount3D() {
+  const el = document.getElementById('v3d'), sp = UI._v3d;
+  if (!el || !sp || !window.View3D) return;
+  const host = el; let ok;
+  if (sp.k === 'car') ok = View3D.car(host, D().C, Object.assign({view:UI.cam || 'three'}, sp.o));
+  else ok = View3D.engine(host, sp.E, sp.stage);
+  if (ok) el.classList.add('on');
+}
+window.addEventListener('view3d-ready', () => { if (UI.scr === 'des') render(); });
 function viewHTML() {
   const d = D(), st = stepNow().id;
+  UI._v3d = null;
+  const twoD = `<button class="v2dbtn" data-a="toggle2d">3D-Ansicht</button>`;
   if (d.mode === 'eng') {
     if (st === 'efinal') { const e = calcEngine(d.E, S); return `<div class="dynobig"><div class="dhead"><span>Leistungsprüfstand</span><b style="color:#ffb347">${Math.round(e.peakP)} PS @ ${num(e.peakPr)}</b><b style="color:#5fb0ff">${Math.round(e.peakT)} Nm @ ${num(e.peakTr)}</b></div><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid meet">${dynoSVG()}</svg></div>`; }
-    const stage = {family:0, bottom:0, top:2, fuel:3, turbo:4, exhaust:5, evmot:9}[st];
-    return engineArt(d.E, stage);
+    const stage = {family:1, bottom:1, top:2, fuel:3, turbo:4, exhaust:5, evmot:9}[st];
+    return v3d(engineArt(d.E, stage == 1 ? 0 : stage), {k:'eng', E:d.E, stage:stage == null ? 9 : stage}) + (UI.v2d ? twoD : '');
   }
   const C = d.C, eng = C.engine != null ? S.engines.find(e => e.id === C.engine) : null;
-  if (st === 'body' || st === 'cls') return `<div class="bodyv"><div class="bname">${bodyOf(C).n} <small>${genOf(C).n} · ${genOf(C).y}</small></div><div class="bcar">${carSVG(C, {raw:1})}</div></div>`;
-  if (st === 'crash') { const R = calcCar(C, S); return `<div style="position:relative;width:100%;height:100%"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(70px,13vw,160px);font-weight:500;color:#ffffffcc">${dec(R.stars)} / 5</div>${carSVG(C, {raw:1, ghost:1})}</div>`; }
-  if (st === 'safety') return carSVG(C, {raw:1});
+  const car = (o, svgO) => v3d(carSVG(C, svgO || o), {k:'car', o}) + (UI.v2d ? twoD : '');
+  if (st === 'body' || st === 'cls') return `<div class="bodyv"><div class="bname">${bodyOf(C).n} <small>${genOf(C).n} · ${genOf(C).y}</small></div><div class="bcar">${car({raw:1})}</div></div>`;
+  if (st === 'crash') { const R = calcCar(C, S); return `<div style="position:relative;width:100%;height:100%">${car({raw:1}, {raw:1, ghost:1})}<div class="starov">${dec(R.stars)} / 5</div></div>`; }
+  if (st === 'safety') return car({raw:1});
   if (st === 'engine') {
     const list = S.engines.filter(e => !e.hidden); const e = list[UI.sel] || list[0];
-    return e ? engineArt(e.d, 9) : '<div style="color:var(--dim)">Noch kein Motor – erstellen Sie Ihren ersten!</div>';
+    return e ? v3d(engineArt(e.d, 9), {k:'eng', E:e.d, stage:9}) + (UI.v2d ? twoD : '') : '<div style="color:var(--dim)">Noch kein Motor – erstellen Sie Ihren ersten!</div>';
   }
-  if (st === 'gear') return carSVG(C, {raw:1, engine: eng ? {E: eng.d} : null});
-  if (st === 'look' || st === 'final' || st === 'aero') return carSVG(C, {wheels:1});
-  if (st === 'inside') return carSVG(C, {wheels:1, ghost:1, interior:1});
-  return carSVG(C, {wheels:1, raw:1});
+  if (st === 'gear') return car({raw:1}, {raw:1, engine: eng ? {E: eng.d} : null});
+  if (st === 'look' || st === 'final' || st === 'aero') return car({wheels:1});
+  if (st === 'inside') return car({wheels:1}, {wheels:1, ghost:1, interior:1});
+  return car({wheels:1, raw:1});
 }
 
 /* rechte Spalte */
@@ -316,6 +334,7 @@ ${ce ? `<div class="kv" style="margin-top:8px"><span>Leistung</span><b>${Math.ro
 <div class="card"><div class="slrow"><span>Hauptfarbe – Farbton</span></div><input type="range" class="hue" min="0" max="360" value="${c.h}" data-r="car.color.h"></div>
 <div class="card"><div class="slrow"><span>Sättigung</span><b id="sv_cs">${c.s}%</b></div><input type="range" min="0" max="100" value="${c.s}" style="--p:${c.s}%" data-r="car.color.s"></div>
 <div class="card"><div class="slrow"><span>Helligkeit</span><b id="sv_cl">${c.l}%</b></div><input type="range" min="8" max="92" value="${c.l}" style="--p:${(c.l - 8) / 84 * 100}%" data-r="car.color.l"></div>
+<div class="card"><div class="l">Lackart</div><div class="pager fin">${FINISHES.map((f, i) => `<button class="${(C.finish || 0) === i ? 'chosen' : ''}" data-a="finishSet" data-v="${i}" ${f.y > S.y ? 'disabled' : ''}>${f.y > S.y ? '🔒 ' : ''}${f.n}</button>`).join('')}</div><div class="hint" style="font-size:13px;margin-top:6px">${FINISHES[C.finish || 0].d}${FINISHES[C.finish || 0].c ? ` · +${money(FINISHES[C.finish || 0].c * INF(S.y))} je Auto` : ''}</div></div>
 ${optCard({k:'rimStyle', l:'Felgendesign', o:'car'})}
 ${genOf(C).E.bump === 'chrome' ? `<div class="card"><div class="l">Chromteile</div><div class="pager"><button class="${C.chrome ? '' : 'chosen'}" data-a="chrome" data-v="0">Aus</button><button class="${C.chrome ? 'chosen' : ''}" data-a="chrome" data-v="1">An</button></div></div>
 <div class="card"><div class="l">Weißwandreifen</div><div class="pager"><button class="${C.ww ? '' : 'chosen'}" data-a="wwSet" data-v="0">Aus</button><button class="${C.ww ? 'chosen' : ''}" data-a="wwSet" data-v="1">An</button></div></div>` : ''}`;
@@ -390,7 +409,7 @@ function canNext() {
 }
 function refreshParts() {
   const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
-  set('specs', specsHTML()); set('cost', costHTML()); set('view', viewHTML()); set('meters', metersHTML());
+  set('specs', specsHTML()); set('cost', costHTML()); set('view', viewHTML()); set('meters', metersHTML()); mount3D();
   const lc = document.getElementById('limits'); if (lc) lc.outerHTML = limitsCard();
 }
 

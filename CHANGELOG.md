@@ -1,4 +1,11 @@
 # Changelog
+## 0.7.0 – 21.12.2026 – 3D-Ansicht für Autos und Motoren
+- Autos als drehbares 3D-Modell mit Klarlack, Spiegelungen, Glas, Chrom, Leuchten, Radläufen und Reifen
+- Ansichten Schräg, Seite, Front, Heck; Drehen/Zoomen per Finger oder Maus; Showroom-Drehteller
+- Motoren in 3D: Block mit Rippen, Zylinderköpfe, Ventildeckel, Zündkabel, Ansaugung (Vergaser/Einspritzung), Turbo mit Ladeluftkühler, Krümmer, Katalysator, Riementrieb, Lüfter, Schwungrad, Motorständer – Reihe, V und Boxer
+- Neue Lackarten: Uni, Metallic (ab 1955), Perleffekt (ab 1988), Matt (ab 2008)
+- 2D-Schalter für die klassische Zeichnung; three.js r170 lokal eingebunden (MIT-Lizenz in vendor/)
+
 ## 0.6.1 – 21.12.2026 – App-Symbole für alle Geräte
 - iOS/iPadOS, Android (inkl. maskable), Windows (favicon.ico, Kacheln), macOS (Symbol im macOS-Stil, Safari-Pinned-Tab)
 
