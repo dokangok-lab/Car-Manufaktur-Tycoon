@@ -1,4 +1,7 @@
 # Changelog
+## 0.6.1 – 21.12.2026 – App-Symbole für alle Geräte
+- iOS/iPadOS, Android (inkl. maskable), Windows (favicon.ico, Kacheln), macOS (Symbol im macOS-Stil, Safari-Pinned-Tab)
+
 ## 0.6.0 – 21.12.2026 – Echte Proportionen, SUVs, Karosserie formen
 - Alle 107 Designs mit Länge/Höhe nach echten Bestsellern und Ikonen ihrer Zeit
 - Neue Karosserien Kompakt-SUV, Sport-SUV, Coupé-SUV

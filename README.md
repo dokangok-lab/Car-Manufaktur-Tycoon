@@ -1,4 +1,4 @@
-# Autowerk Tycoon · v0.6.0
+# Autowerk Tycoon · v0.6.1
 
 Wirtschaftsspiel im Browser: Gründe 1970 deine eigene Autofirma, konstruiere Autos und Motoren bis ins Detail und verkaufe sie weltweit.
 Inspiriert von Car Company Tycoon (Ablauf) und Automation (Motorbau mit Bohrung, Hub, Nockenwelle, Turbo und Leistungskurve). Alle Grafiken, Namen und Texte sind eigene.
@@ -10,3 +10,9 @@ Inspiriert von Car Company Tycoon (Ablauf) und Automation (Motorbau mit Bohrung,
 
 Dateien: index.html, style.css, data.js (Spieldaten), calc.js (Berechnungen), art.js (Zeichnungen), ui.js (Bildschirme), game.js (Zeit, Büro, Seiten), manifest.webmanifest, sw.js, icons/.
 Spielstand: localStorage `autowerk.v1`.
+
+## App-Symbole
+- iOS/iPadOS: `icons/apple-touch-icon*.png` (180/167/152/120)
+- Android: `icons/icon-192.png`, `icons/icon-512.png`, `icons/maskable-*.png`
+- Windows: `icons/favicon.ico`, `icons/mstile-*.png`, `browserconfig.xml`
+- macOS: `icons/mac-icon-1024.png`, `icons/mac-icon-512.png`, `icons/safari-pinned-tab.svg`

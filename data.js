@@ -1,7 +1,14 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.6.1';
 const CHANGELOG = [
+  {v:'0.6.1', d:'21.12.2026', t:'App-Symbole für alle Geräte', items:[
+    'Neues App-Symbol (goldenes Zahnrad mit Auto)',
+    'iOS/iPadOS: Home-Bildschirm-Symbole 180, 167, 152 und 120 px, Vollbild als Web-App',
+    'Android: Symbole 192/512 px und „maskable“ Symbole mit Sicherheitszone',
+    'Windows: favicon.ico und Startmenü-Kacheln (klein, mittel, groß, breit)',
+    'macOS: Symbol im macOS-Stil (1024 px) und Symbol für angeheftete Safari-Tabs'
+  ]},
   {v:'0.6.0', d:'21.12.2026', t:'Echte Proportionen, SUVs, Karosserie formen', items:[
     'Alle 107 Designs mit Länge und Höhe nach echten Bestsellern und Ikonen ihrer Zeit (Maßstab 90 Pixel je Meter)',
     'Neue Karosserien: Kompakt-SUV (ab 1994), Sport-SUV (ab 1999) und Coupé-SUV (ab 2008)',
