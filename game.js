@@ -311,30 +311,36 @@ function fixDraft() {
 }
 
 /* ---------- Motor-Probelauf ---------- */
-let rev = {on:false, rpm:800, raf:0};
+let rev = {on:false, rpm:0, raf:0, run:false};
 function bindPedal() {
   const p = $('#pedal'); if (!p) return;
-  const e = calcEngine(D().E, S);
-  const down = ev => { ev.preventDefault(); rev.on = true; actx(); };
+  const E = D().E, e = calcEngine(E, S), ev = e.kind === 'ev';
+  const down = x => { x.preventDefault(); actx(); if (!rev.run) A.ignition(); rev.on = true; };
   const up = () => { rev.on = false; };
   p.addEventListener('pointerdown', down); p.addEventListener('pointerup', up); p.addEventListener('pointerleave', up); p.addEventListener('pointercancel', up);
-  cancelAnimationFrame(rev.raf); rev.rpm = e.kind === 'ev' ? 0 : 800;
-  let last = performance.now();
+  cancelAnimationFrame(rev.raf);
+  let last = performance.now(), t0 = 0;
+  const lim = ev ? 12000 : e.lim, idle = ev ? 0 : (e.cyl >= 8 ? 700 : 820);
+  const k = clamp(e.peakP / Math.max(1, e.weight) * 3.5, .45, 3.2);      // leichter, starker Motor dreht schneller hoch
   const loop = t => {
     const dt = Math.min(.05, (t - last) / 1000); last = t;
-    const lim = e.kind === 'ev' ? 12000 : e.lim, idle = e.kind === 'ev' ? 0 : 800;
-    const k = clamp(e.peakP / 60, .6, 4);
-    rev.rpm += rev.on ? (lim * 1.05 - rev.rpm) * dt * 1.6 * k : (idle - rev.rpm) * dt * 2.2;
-    if (rev.rpm > lim) rev.rpm = lim - 150 * Math.random();
-    const g = $('#gauge'); if (!g) { engineSound(false, 0, 0, 0); return; }
-    const boost = D().E.turbo && rev.on ? clamp((rev.rpm - 2000) / 3000, 0, 1) : 0;
-    g.innerHTML = gaugeSVG(rev.rpm, lim, boost);
-    if (e.kind !== 'ev') engineSound(true, rev.rpm, e.cyl, e.noise); else engineSound(rev.on, rev.rpm / 3, 6, 0);
+    const g = $('#gauge'); if (!g) { stopRev(); return; }
+    let cut = false;
+    if (!rev.run) rev.rpm += (0 - rev.rpm) * dt * 3;
+    else {
+      if (rev.start != null) { rev.start += dt; if (rev.start < .75) rev.rpm = 220; else { rev.rpm = Math.min(idle, rev.rpm + dt * 2600); if (rev.rpm >= idle) rev.start = null; } }
+      else if (rev.on) { rev.rpm += (lim * 1.06 - rev.rpm) * dt * 1.5 * k; if (rev.rpm >= lim) { rev.rpm = lim - 60; cut = true; } }
+      else rev.rpm += (idle - rev.rpm) * dt * (rev.rpm > idle + 200 ? 1.6 : 4);
+    }
+    const boost = E.turbo && rev.on ? clamp((rev.rpm - e.base.spool * .6) / (e.base.spool * .8), 0, 1) : 0;
+    g.innerHTML = gaugeSVG(Math.max(0, rev.rpm), lim, boost);
+    if (!ev) engineSound(rev.run, null, rev.rpm < 300 ? idle : rev.rpm, rev.on ? 1 : 0, cut);
+    else engineSound(rev.run, null, rev.rpm, rev.on ? 1 : 0, false);
     rev.raf = requestAnimationFrame(loop);
   };
   rev.raf = requestAnimationFrame(loop);
 }
-function stopRev() { cancelAnimationFrame(rev.raf); engineSound(false, 0, 0, 0); }
+function stopRev() { cancelAnimationFrame(rev.raf); rev.run = false; rev.on = false; engineSound(false); }
 
 /* ---------- Aktionen ---------- */
 const A = {
@@ -475,6 +481,12 @@ const A = {
   genSet(el) { const C = D().C; C.gen = +el.dataset.v; applyGen(C, S); render(); blip(560, .03); },
   morphReset() { D().C.morph = {}; render(); },
   wwSet(el) { D().C.ww = +el.dataset.v; render(); },
+  ignition() {
+    const E = D().E; if (!E) return;
+    rev.run = !rev.run; rev.start = rev.run && E.kind !== 'ev' ? 0 : null; if (!rev.run) rev.on = false;
+    actx(); engineSound(rev.run, E, E.kind === 'ev' ? 0 : 800, 0, false);
+    const b = $('#ign'); if (b) b.textContent = rev.run ? '⏻ Motor aus' : '🔑 Motor starten';
+  },
   finishSet(el) { D().C.finish = +el.dataset.v; render(); },
   camSet(el) { UI.cam = el.dataset.v; if (window.View3D) View3D.view(); render(); },
   spin3d() { if (window.View3D) { UI.spin = !UI.spin; View3D.spin(UI.spin); } },

@@ -1,4 +1,11 @@
 # Changelog
+## 0.8.0 – 21.12.2026 – Realistischer Motorklang
+- Prozeduraler Klang: Zündfolge je Zylinder, Krümmerlaufzeiten, Auspuff als Wellenleiter, Schalldämpfer
+- Klang hängt ab von Zylinderzahl, Bauform (Reihe/V/Boxer, Cross-/Flat-Plane), Krümmer, Auspuff, Kat, Turbo, Ansaugung, Nockenwelle, Kraftstoff
+- Turbo-Pfeifen und Schubumluftventil, Fehlzündungen im Schub, Drehzahlbegrenzer, Anlasser, Hallenhall
+- Neuer Kraftstoff Diesel mit Nageln, Drehmoment unten, Drehzahlgrenze
+- AudioWorklet (`engine-audio.js`), Ersatz per ScriptProcessor für ältere Browser
+
 ## 0.7.0 – 21.12.2026 – 3D-Ansicht für Autos und Motoren
 - Autos als drehbares 3D-Modell mit Klarlack, Spiegelungen, Glas, Chrom, Leuchten, Radläufen und Reifen
 - Ansichten Schräg, Seite, Front, Heck; Drehen/Zoomen per Finger oder Maus; Showroom-Drehteller

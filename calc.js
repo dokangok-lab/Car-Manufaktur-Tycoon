@@ -47,13 +47,13 @@ function calcEngine(E, S) {
   const mixT = 0.86 + 0.14 * (1 - Math.pow((m - 65) / 65, 2));
   const mixEco = 1.12 - m / 220;
   const spec = 88 * cam.tq * val.tq * fs.tq * ft.tq * it.tq * ex.tq * mf.tq * cat.tq * mixT * (1 + qv('top') * 0.003 + qv('exhaust') * 0.002);
-  const boost = tu.b ? tc.boost * tp.f * (tu.b === 2 ? 1.12 : 1) : 0;
+  const boost = (tu.b ? tc.boost * tp.f * (tu.b === 2 ? 1.12 : 1) : 0) * (ft.diesel ? 1.45 : 1);
   const ratio = E.bore / E.stroke;
-  const rpk = cam.pk * Math.pow(ratio, 0.6) + val.rpm * 0.6 + (it.tq - 1) * 3000;
+  const rpk = (cam.pk * Math.pow(ratio, 0.6) + val.rpm * 0.6 + (it.tq - 1) * 3000) * (ft.diesel ? 0.62 : 1);
   const base = {tpk: spec * disp, rpk, spanLo: 1.15 * (cam.wide || 1), spanHi: 0.88 * (cam.wide || 1), boost,
     spool: rpk * (0.55 + 0.35 * tc.lag) / (tu.b === 2 ? 1.25 : 1)};
   const bR = 510000 / E.stroke * (1 + qv('bottom') * 0.004), r50 = v => Math.round(v / 50) * 50;
-  const limits = {piston: r50(bR * (1 + pi.rpm / 4000)), rod: r50(bR * 1.03 * (1 + ro.rpm / 4000)), crank: r50(bR * 1.05 * (1 + cr.rpm / 4000)), valve: r50((cam.rl + val.rpm) * (1 + qv('top') * 0.003))};
+  const limits = {piston: r50(bR * (1 + pi.rpm / 4000)), rod: r50(bR * 1.03 * (1 + ro.rpm / 4000)), crank: r50(bR * 1.05 * (1 + cr.rpm / 4000)), valve: r50(Math.min(ft.diesel ? 5200 : 1e9, (cam.rl + val.rpm) * (1 + qv('top') * 0.003)))};
   const safe = Math.min(limits.piston, limits.rod, limits.crank, limits.valve);
   const lim = E.rpm;
   let peakT = 0, peakTr = 0, peakP = 0, peakPr = 0;
@@ -69,17 +69,17 @@ function calcEngine(E, S) {
   rel = clamp(rel, 5, 99);
   const eff = clamp(33 * fs.eco * mixEco / 1.03 * (cam.k === 'OHV' ? 1 : cam.k === 'SOHC' ? 1.03 : 1.06) * (val.v >= 4 ? 1.04 : 1)
     * (tu.b ? 1.04 : 1) * ft.run / (1 + Math.max(0, lim - 5500) / 25000) + qv('fuel') * .15 + qv('exhaust') * .08, 5, 75);
-  const em = fs.em * cat.em * (0.78 + m / 100 * 0.6) * (1 - qv('exhaust') * 0.006 - qv('fuel') * 0.004);
+  const em = (ft.diesel ? 1.15 : 1) * fs.em * cat.em * (0.78 + m / 100 * 0.6) * (1 - qv('exhaust') * 0.006 - qv('fuel') * 0.004);
   const weight = (55 + disp * 50 + cyl * 6) * L.w * blk.w * (0.5 + 0.5 * hd.w) + tu.b * 18 + (ex.noise ? 6 : 0);
   const wq = weight * (1 - qv('family') * 0.004 - qv('bottom') * 0.003);
   let cost = (420 + disp * 200 + cyl * 70) * L.c + blk.c + hd.c + pi.c * cyl / 4 + ro.c * cyl / 4 + cr.c + cam.c + val.c * cyl / 4
-    + fs.c + it.c + tu.c + ex.c + mf.c + cat.c + (ft.run - 1) * 200;
+    + fs.c + it.c + tu.c + ex.c + mf.c + cat.c + (ft.run - 1) * 200 + (ft.diesel ? 260 : 0);
   cost *= INF(year) * (1 + (e.eng || 0)) * Math.max(0.7, 1 + qsum * 0.012);
   const repair = (100 + cyl * 12 + tu.b * 60 + (cost / INF(year)) * 0.03) * INF(year);
-  const noise = (cyl * 0.04 + ex.noise + (it.noise || 0) + tu.b * 0.05);
+  const noise = ((ft.diesel ? 0.15 : 0) + cyl * 0.04 + ex.noise + (it.noise || 0) + tu.b * 0.05);
   const LB = {I:{3:35, 4:45, 5:55, 6:72}, V:{6:56, 8:66, 10:70, 12:82}, B:{2:38, 4:55, 6:76}};
   const lauf = clamp((LB[L.k][cyl] || 50) + qv('bottom') * 1.2 + qv('family') * 0.4 - tu.b * 3 - Math.max(0, ratio - 1.3) * 10 - Math.max(0, lim - 7000) / 300, 5, 100);
-  const name = disp.toFixed(1) + (tu.b === 2 ? 'BT' : tu.b ? 'T' : '') + fs.k + ' ' + L.k + cyl;
+  const name = disp.toFixed(1) + (tu.b === 2 ? 'BT' : tu.b ? 'T' : '') + (ft.diesel ? 'D' : fs.k) + ' ' + L.k + cyl;
   return {kind:'ice', disp, cyl, peakT, peakTr, peakP, peakPr, safe, lim, rel, eff, em, weight: wq, cost, repair, noise, name, base, lauf, limits, qsum,
     over: lim > safe, smooth: L.smooth, low: !!L.low};
 }

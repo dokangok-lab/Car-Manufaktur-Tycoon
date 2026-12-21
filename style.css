@@ -496,3 +496,5 @@ h3.sub{font-size:18px;text-transform:uppercase;margin:18px 0 8px}
 .pager.fin{flex-wrap:wrap}
 @media (max-width:600px){.v3dbar button{padding:5px 8px;font-size:12px}.v3dhint{display:none}}
 .pager.fin{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pager.fin button{min-width:0;font-size:13px;padding:8px 4px}.pager.fin button:disabled{opacity:.45}
+.ign{width:150px;font-size:15px;padding:10px;border-radius:12px;background:linear-gradient(#2c3c5e,#1b2846);color:#fff;border:1px solid #ffffff33}
+@media (max-width:600px){.ign{width:110px;font-size:13px}}

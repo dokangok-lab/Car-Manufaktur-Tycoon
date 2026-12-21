@@ -12,18 +12,48 @@ function blip(f = 660, d = .05, v = .05) {
   const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = v;
   g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + d); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + d);
 }
-function engineSound(on, rpm, cyl, noise) {
-  const c = actx(); if (!c || (S.opt && S.opt.mute)) return;
-  if (on && !SND.eng) {
-    const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
-    o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0;
-    o1.connect(f); o2.connect(f); f.connect(g).connect(c.destination); o1.start(); o2.start(); SND.eng = {o1, o2, f, g};
-  }
-  if (!SND.eng) return;
-  const fr = Math.max(20, rpm / 60 * Math.max(1, cyl) / 2);
-  SND.eng.o1.frequency.setTargetAtTime(fr, c.currentTime, .03); SND.eng.o2.frequency.setTargetAtTime(fr / 2, c.currentTime, .03);
-  SND.eng.f.frequency.setTargetAtTime(500 + rpm / 6 + noise * 3000, c.currentTime, .05);
-  SND.eng.g.gain.setTargetAtTime(on ? 0.05 + noise * 0.05 : 0, c.currentTime, on ? .05 : .2);
+/* Prozeduraler Motorklang (engine-audio.js): AudioWorklet, sonst ScriptProcessor mit derselben Klasse */
+const EA = {node:null, port:null, dsp:null, ready:null, key:''};
+function engAudioCfg(E) {
+  if (E.kind === 'ev') return {kind:'ev'};
+  const e = calcEngine(E, S), L = OPT.layout[E.layout];
+  return {kind:'ice', cyl:e.cyl, layout:L.k, flat:L.k === 'V' && e.cyl === 8 && E.cam >= 2 && E.rpm >= 7500, manifold:E.manifold || 0, exhaust:E.exhaust || 0,
+    cat:E.cat || 0, turbo:(OPT.turbo[E.turbo] || {b:0}).b, diesel:!!(OPT.fueltype[E.fueltype] || {}).diesel, carb:(E.fuelsys || 0) <= 1 && !(OPT.fueltype[E.fueltype] || {}).diesel, cam:E.cam || 0,
+    intake:E.intake || 0, disp:e.disp, spool:e.base && e.base.spool || 3000};
+}
+function engAudioInit() {
+  const c = actx(); if (!c) return null;
+  if (EA.ready) return EA.ready;
+  const out = c.createGain(); out.gain.value = 0.9;
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.15;
+  /* kurzer Raumhall (Prüfstand-Halle) */
+  const conv = c.createConvolver(), len = Math.floor(c.sampleRate * 0.55), ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 40 ? i / 40 : 1); }
+  conv.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.16;
+  out.connect(comp); out.connect(conv); conv.connect(wet); wet.connect(comp); comp.connect(c.destination);
+  const viaSP = () => {
+    return new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = 'engine-audio.js';
+      sc.onload = () => { const dsp = new EngineDSP(c.sampleRate), sp = c.createScriptProcessor(1024, 0, 2);
+        sp.onaudioprocess = ev => dsp.process(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), 1024);
+        sp.connect(out); EA.dsp = dsp; EA.node = sp; res(); };
+      sc.onerror = rej; document.head.appendChild(sc);
+    });
+  };
+  EA.ready = (c.audioWorklet ? c.audioWorklet.addModule('engine-audio.js').then(() => {
+    const n = new AudioWorkletNode(c, 'autowerk-engine', {numberOfInputs:0, outputChannelCount:[2]}); n.connect(out); EA.node = n; EA.port = n.port;
+  }).catch(viaSP) : viaSP()).catch(() => { EA.ready = null; });
+  return EA.ready;
+}
+function engAudioSend(m) { if (EA.port) EA.port.postMessage(m); else if (EA.dsp) { if (m.cfg) EA.dsp.setConfig(m.cfg); if (m.set) EA.dsp.set(m.set); } }
+function engineSound(on, E, rpm, thr, cut) {
+  if (S && S.opt && S.opt.mute) on = false;
+  if (!on && !EA.node) return;
+  const p = engAudioInit(); if (!p) return;
+  p.then(() => {
+    if (E) { const cfg = engAudioCfg(E), k = JSON.stringify(cfg); if (k !== EA.key) { EA.key = k; engAudioSend({cfg}); } }
+    engAudioSend({set:{on, rpm, thr, cut, vol:0.55}});
+  });
 }
 
 /* ---------- Kleine Bausteine ---------- */
@@ -380,6 +410,7 @@ function clsHTML() {
 function efinalSide() {
   const e = calcEngine(D().E, S);
   return `<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div id="gauge" style="width:min(240px,100%)">${gaugeSVG(800, e.lim, 0)}</div>
+<button id="ign" class="bs ign" data-a="ignition">${rev.run ? '⏻ Motor aus' : '🔑 Motor starten'}</button>
 <button id="pedal" class="bs" style="width:150px;height:150px;flex-direction:column;border-radius:14px;background:repeating-linear-gradient(0deg,#cfd4db 0 14px,#9aa1ab 14px 18px);font-size:13px">👇<br>Gaspedal<br>gedrückt halten</button>
 <div class="card" style="width:100%"><div class="l">Motorname</div><input id="engName" class="nameIn" style="font-size:18px;margin:4px 0 0" maxlength="24" value="${esc(D().E.name || e.name)}"></div></div>`;
 }

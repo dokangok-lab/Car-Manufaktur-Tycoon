@@ -1,7 +1,16 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const CHANGELOG = [
+  {v:'0.8.0', d:'21.12.2026', t:'Realistischer Motorklang', items:[
+    'Neuer Motorklang, der aus dem Motor berechnet wird statt einem Piepton: jeder Zylinder zündet einzeln in seiner Zündfolge',
+    'Abgasstöße laufen durch Krümmer, Sammler, Auspuffrohr und Schalldämpfer – Krümmer, Auspuff, Kat und Turbo verändern den Klang',
+    'V8 mit Cross-Plane-Kurbelwelle blubbert, Boxer mit ungleichen Krümmern brabbelt, Reihensechser klingt seidig',
+    'Turbo pfeift beim Aufladen und zischt beim Gaswegnehmen; Sportauspuff knallt im Schub und am Begrenzer',
+    'Neuer Kraftstoff Diesel (ab 1950): nagelt hörbar, viel Drehmoment unten, sparsam, niedrige Drehzahl',
+    'Motor starten mit Anlasser-Geräusch, Leerlauf mit leichtem Unrundlauf, Drehzahlbegrenzer, kurzer Hallenhall',
+    'Elektromotoren surren mit Getriebe- und Wechselrichter-Ton'
+  ]},
   {v:'0.7.0', d:'21.12.2026', t:'Neue 3D-Ansicht für Autos und Motoren', items:[
     'Autos werden als echtes 3D-Modell gezeigt: Lack mit Klarlack-Glanz, Spiegelungen, Glas, Chrom, Leuchten und Reifen',
     'Drehen mit Finger oder Maus, zoomen mit zwei Fingern oder dem Mausrad; Ansichten Schräg, Seite, Front und Heck',
@@ -475,7 +484,8 @@ const OPT = {
   fueltype:[
     {n:'Normal', y:1900, tq:1, rel:0, run:1},
     {n:'Super', y:1900, tq:1.04, rel:-.01, run:1.05},
-    {n:'Super Plus', y:1975, tq:1.07, rel:-.02, run:1.1}
+    {n:'Super Plus', y:1975, tq:1.07, rel:-.02, run:1.1},
+    {n:'Diesel', y:1950, tq:.97, rel:.03, run:1.28, diesel:1}
   ],
   intake:[
     {n:'Standard', y:1900, tq:1, c:0},
