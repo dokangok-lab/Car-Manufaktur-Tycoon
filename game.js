@@ -1,0 +1,557 @@
+/* Autowerk Tycoon – Spielstand, Zeit, Büro, Seiten, Steuerung */
+const SAVE_KEY = 'autowerk.v1';
+const AI_TEAMS = ['Scuderia Vento', 'Team Nordlicht', 'Ostwerk Racing', 'Kaiyo Motorsport', 'Lancer GP', 'Corse Rapide', 'Atlas Racing', 'Brenner Sport', 'Falcon Works'];
+
+function freshState() {
+  return {v:1, firm:{name:'', logo:{sym:0, shape:1, h1:200, h2:235}, hq:null, goal:'fans', job:'mkt', done:false},
+    y:START_YEAR, m:0, day:0, money:45e6, rp:0, fans:0, share:0, aw:0, mktAw:0, tech:{}, engines:[], models:[], regions:{},
+    factory:{lines:1, speed:0, q:68, lab:0}, plants:[], campaigns:[], race:{y:0, model:null, pts:{}, n:0}, titles:0, hist:[], news:[], unread:0,
+    speed:1, opt:{mute:false}, draft:null, goalsDone:{}, nextId:1, seen:{}, created:0};
+}
+function loadRaw() { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } }
+function save() {
+  if (!S || !S.firm.done) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+function load() { try { const r = loadRaw(); if (!r) return null; const s = JSON.parse(r); return Object.assign(freshState(), s); } catch (e) { return null; } }
+function news(t, type = '') { S.news.unshift({y:S.y, m:S.m, t, type}); S.news = S.news.slice(0, 80); S.unread++; }
+const uid = () => S.nextId++;
+
+/* ---------- Router ---------- */
+function render() {
+  let h = '';
+  if (UI.scr === 'menu') h = scrMenu();
+  else if (UI.scr === 'wiz') h = scrWiz();
+  else if (UI.scr === 'des') h = scrDesigner();
+  else if (UI.scr === 'regions') h = scrRegions();
+  else if (UI.scr === 'price') h = scrPrice();
+  else if (UI.scr === 'prod') h = scrProduction();
+  else if (UI.scr === 'hub') h = scrHub();
+  else h = scrPage(UI.scr);
+  $('#app').innerHTML = h;
+  if (UI.scr === 'des' && stepNow().id === 'efinal') bindPedal();
+  if (UI.scr === 'des') { const t = document.querySelector('.tab.cur'), tb = $('#tabs'); if (t && tb) tb.scrollLeft = t.offsetLeft - tb.clientWidth / 2 + t.clientWidth / 2; }
+  if (UI.scr === 'regions') { const mp = document.querySelector('.map'); if (mp && mp.scrollWidth > mp.clientWidth) { const r = REGIONS.find(x => x.id === (UI.sel || (D().C.regions[0]) || 'eu')) || REGIONS[2]; mp.scrollLeft = mp.scrollWidth * r.x / 100 - mp.clientWidth / 2; } }
+}
+function go(scr) { UI.scr = scr; UI.sel = null; render(); save(); if (UI.msg && scr === 'hub') { const t = UI.msg; setTimeout(() => { if (UI.msg === t) A.closeAdv(); }, 12000); } }
+
+/* ---------- Büro ---------- */
+function prodPhase(p) { return p < .2 ? 'Karosseriebau …' : p < .4 ? 'Motormontage …' : p < .6 ? 'Lackierung und Endbearbeitung …' : p < .8 ? 'Innenausstattung …' : 'Qualitätskontrolle …'; }
+function prodBox() {
+  const act = S.models.filter(m => m.made < m.order);
+  if (!act.length) return `<div class="box"><h3>Produktion</h3><p style="margin:0;color:var(--dim)">Keine laufende Produktion.</p><button class="bp wide" style="margin-top:10px" data-a="newCar">🚗 Neues Modell</button></div>`;
+  return act.map(m => { const p = m.made / m.order; return `<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-end"><span class="big">${Math.floor(p * 100)}%</span><small style="color:var(--dim);text-align:right">${prodPhase(p)}</small></div>
+<div class="prog"><i style="width:${p * 100}%"></i></div><div style="display:flex;justify-content:space-between"><b>${esc(m.name)}</b><small style="color:var(--dim)">${num(m.made)} / ${num(m.order)}</small></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px"><span>💠 ${S.factory.q}%</span><small style="color:var(--dim)">Produktionsqualität</small></div></div>`; }).join('');
+}
+function salesBox() {
+  const h = S.hist.slice(-12), max = Math.max(1, ...h.map(x => x.sales));
+  const last = h[h.length - 1];
+  const bars = h.map(x => `<div title="${MONTHS[x.m]} ${x.y}: ${num(x.sales)}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px"><i style="display:block;width:100%;height:${x.sales / max * 100}%;min-height:2px;background:${x.profit >= 0 ? '#3b8cff' : '#ff5a4e'};border-radius:2px 2px 0 0"></i><small style="font-size:10px;color:var(--dim)">${MONTHS[x.m][0]}</small></div>`).join('');
+  const onSale = S.models.filter(m => m.status !== 'stopped');
+  return `<div class="box"><h3>Verkäufe</h3><div style="display:flex;gap:3px;height:110px;align-items:stretch">${bars || '<p style="color:var(--dim);margin:auto">Noch keine Verkäufe</p>'}</div>
+${last ? `<div class="kv" style="margin-top:8px"><span>Letzter Monat</span><b>${num(last.sales)} Autos</b><span>Umsatz</span><b>${money(last.rev)}</b><span>Gewinn</span><b class="${last.profit < 0 ? 'neg' : 'pos'}">${money(last.profit)}</b></div>` : ''}</div>
+<div class="box"><h3>Modelle im Verkauf</h3><div class="list">${onSale.length ? onSale.slice(0, 6).map(m => `<div class="row"><div class="grow"><b>${esc(m.name)}</b> <small>${m.year}</small><br><small>Lager ${num(m.stock)} · ${num(m.soldMonth)}/Monat</small></div><span class="tag ${m.soldMonth > 0 ? 'g' : m.stock ? 'y' : ''}">${m.made < m.order ? 'Bau' : m.soldMonth ? 'läuft' : m.stock ? 'Lager' : 'leer'}</span></div>`).join('') : '<small style="color:var(--dim)">Noch kein Modell</small>'}</div></div>`;
+}
+function scrHub() {
+  const resOk = TECH.filter(t => !S.tech[t.id] && t.y <= S.y && S.rp >= t.rp).length;
+  const nav = [['newCar', '🚗', 'Neues Modell'], ['models', '📋', 'Modelle'], ['research', '⚗', 'Forschung', resOk], ['marketing', '📣', 'Marketing'], ['factory', '🏭', 'Fabrik'], ['motorsport', '🏁', 'Motorsport'],
+    ['finance', '💵', 'Finanzen'], ['news', '📰', 'Nachrichten', S.unread], ['goals', '🎯', 'Ziele'], ['menuBack', '☰', 'Menü']];
+  return `<div class="scr">${hud(S.firm.name, 'Büro', false)}<div class="hub">
+<div class="side"><div class="box" style="display:flex;gap:10px;align-items:center"><div style="width:56px;flex:none">${logoSVG(S.firm.logo, 'hl')}</div><div><b style="font-size:18px">${esc(S.firm.name)}</b><br><small style="color:var(--dim)">${MONTHS[S.m]} ${S.y} · ${HQS.find(h => h.id === S.firm.hq).city}</small></div></div>
+<div id="prodBox">${prodBox()}</div>
+<div class="speed">${['❚❚', '▶', '▶▶', '▶▶▶'].map((t, i) => `<button class="${S.speed === i ? 'on' : ''}" data-a="speed" data-v="${i}">${t}</button>`).join('')}</div>
+<div class="navs">${nav.map(([a, e, t, b]) => `<button data-a="${['newCar', 'menuBack'].includes(a) ? a : 'go'}" data-v="${a}"><em>${e}</em>${t}${b ? `<span class="badge">${b}</span>` : ''}</button>`).join('')}</div></div>
+<div class="office">${officeSVG(S.models.some(m => m.made < m.order))}</div>
+<div class="side" id="salesBox">${salesBox()}</div></div>${UI.msg ? adv(UI.msg.t) : ''}</div>`;
+}
+
+/* ---------- Seiten ---------- */
+const PAGE_T = {models:'Modelle', research:'Forschung', marketing:'Marketing', factory:'Fabrik', motorsport:'Motorsport', finance:'Finanzen', news:'Nachrichten', goals:'Ziele & Statistik'};
+function scrPage(p) {
+  let b = '';
+  if (p === 'models') b = pgModels(); if (p === 'research') b = pgResearch(); if (p === 'marketing') b = pgMarketing();
+  if (p === 'factory') b = pgFactory(); if (p === 'motorsport') b = pgRace(); if (p === 'finance') b = pgFinance();
+  if (p === 'news') { S.unread = 0; b = `<h2>Nachrichten</h2><div class="list">${S.news.map(n => `<div class="row"><small style="width:74px;flex:none">${MONTHS[n.m]} ${n.y}</small><span class="grow">${esc(n.t)}</span></div>`).join('') || '<p>Noch keine Nachrichten.</p>'}</div>`; }
+  if (p === 'goals') b = pgGoals();
+  return `<div class="scr">${hud('Büro', PAGE_T[p] || p, 'hubBack')}<div class="page"><div class="in">${b}</div></div>${UI.msg ? adv(UI.msg.t) : ''}</div>`;
+}
+function pgModels() {
+  if (!S.models.length) return `<h2>Modelle</h2><p>Noch keine Modelle. <button class="bp" data-a="newCar">🚗 Erstes Modell bauen</button></p>`;
+  return `<h2>Modelle</h2><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))">${S.models.slice().reverse().map(m => {
+    const age = S.y - m.year + S.m / 12, prod = m.made < m.order;
+    return `<div class="tile"><div style="height:110px">${carSVG(m.C, {wheels:1})}</div><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${esc(m.name)}</b><span class="tag ${m.status === 'stopped' ? 'r' : prod ? 'y' : 'g'}">${m.status === 'stopped' ? 'eingestellt' : prod ? 'in Produktion' : 'im Verkauf'}</span></div>
+<div class="kv"><span>Baujahr / Klasse</span><b>${m.year} · ${m.cls.filter(Boolean).map(c => CLASSES.find(x => x.id === c).n).join(', ')}</b><span>Preis / Kosten</span><b>${money(m.price)} / ${money(m.cost)}</b>
+<span>Leistung · 0-100</span><b>${Math.round(m.R.ps)} PS · ${dec(m.R.acc)} s</b><span>Lager · Produziert</span><b>${num(m.stock)} · ${num(m.made)}/${num(m.order)}</b><span>Verkauft gesamt</span><b>${num(m.sold)}</b>
+<span>Letzter Monat</span><b>${num(m.soldMonth)}</b><span>Attraktivität</span><b>${Math.round(attOf(m) * 100)} %</b><span>Regionen</span><b>${m.regions.map(r => REGIONS.find(x => x.id === r).n).join(', ')}</b></div>
+${m.status !== 'stopped' ? `<div class="mrow" style="flex-wrap:wrap"><button class="bd" style="flex:1" data-a="reorder" data-v="${m.id}">＋ Nachbauen</button><button class="bd" style="flex:1" data-a="reprice" data-v="${m.id}">Preis</button>
+<button class="bd" style="flex:1" data-a="newVersion" data-v="${m.id}">Neue Version</button><button class="bd" data-a="stopModel" data-v="${m.id}" title="Einstellen">✕</button></div>
+<div class="row" style="padding:4px 8px"><span class="grow">⟳ Auto-Auswahl</span><button class="${m.auto ? 'bp' : 'bd'}" style="min-height:32px;padding:0 12px" data-a="modelAuto" data-v="${m.id}">${m.auto ? '✓' : '✕'}</button></div>` : `<button class="bd" data-a="newVersion" data-v="${m.id}">Neue Version bauen</button>`}</div>`;
+  }).join('')}</div>`;
+}
+function pgResearch() {
+  const cats = [...new Set(TECH.map(t => t.cat))], cur = UI.cat || cats[0];
+  const rpm = rpPerMonth();
+  return `<h2>Forschung</h2><p>⚗ <b>${Math.floor(S.rp)}</b> Forschungspunkte · +${dec(rpm)} pro Monat. Mehr Punkte durch ein größeres Labor (Fabrik) und laufende Produktion.</p>
+<div class="segs">${cats.map(c => `<button class="${c === cur ? 'on' : ''}" data-a="cat" data-v="${c}">${c}</button>`).join('')}</div>
+<div class="tiles">${TECH.filter(t => t.cat === cur).map(t => { const done = S.tech[t.id], early = t.y > S.y, can = !done && !early && S.rp >= t.rp;
+    return `<div class="tile ${done ? 'done' : early ? 'lock' : ''}"><b>${t.n}</b><small>${t.d}</small><div class="kv"><span>Kosten</span><b>⚗ ${t.rp}</b><span>Verfügbar</span><b>ab ${t.y}</b></div>
+${done ? '<span class="tag g">✓ Erforscht</span>' : early ? `<span class="tag">🔒 ab ${t.y}</span>` : `<button class="bp" data-a="research" data-v="${t.id}" ${can ? '' : 'disabled'}>Erforschen</button>`}</div>`; }).join('')}</div>`;
+}
+const mktCost = c => c.cost * 1000 * INF(S.y) * (S.firm.job === 'mkt' ? .9 : 1) * (1 + (hqE(S).mkt || 0));
+function pgMarketing() {
+  return `<h2>Marketing</h2><p>Bekanntheit der Marke: <b>${Math.round(awareness() * 100)} %</b> · Fans: <b>${num(S.fans)}</b>. Kampagnen bringen Fans und kurzfristig mehr Aufmerksamkeit.</p>
+${S.campaigns.length ? `<div class="box" style="margin-bottom:12px"><h3>Laufende Kampagnen</h3>${S.campaigns.map(c => `<div class="row"><span class="grow">${CAMPAIGNS.find(x => x.id === c.id).n}</span><small>noch ${c.left} Monat(e)</small></div>`).join('')}</div>` : ''}
+<div class="tiles">${CAMPAIGNS.map(c => { const early = c.y > S.y, cost = mktCost(c); return `<div class="tile ${early ? 'lock' : ''}"><b>${c.n}</b><div class="kv"><span>Kosten</span><b>${money(cost)}</b><span>Dauer</span><b>${c.mo} Monat(e)</b><span>Neue Fans</span><b>≈ ${num(c.fans * Math.pow(1.03, S.y - START_YEAR))}</b><span>Aufmerksamkeit</span><b>+${Math.round(c.aw * 100)} %</b></div>
+${early ? `<span class="tag">🔒 ab ${c.y}</span>` : `<button class="bp" data-a="campaign" data-v="${c.id}" ${S.money >= cost ? '' : 'disabled'}>Starten</button>`}</div>`; }).join('')}</div>`;
+}
+const facCost = base => base * 1e6 * INF(S.y) * (1 + (hqE(S).fac || 0));
+function pgFactory() {
+  const f = S.factory;
+  const items = [
+    {a:'line', n:'Neues Fertigungsband', d:'+100 Autos pro Tag Grundkapazität. Kostet monatlich Unterhalt.', v:f.lines + ' Bänder', c:facCost(6 + f.lines * 2), max:f.lines >= 8},
+    {a:'speedUp', n:'Schnellere Bänder', d:'+50 % Tempo auf allen Bändern.', v:'Stufe ' + f.speed, c:facCost(4 + f.speed * 3), max:f.speed >= 5},
+    {a:'quality', n:'Qualitätssicherung', d:'+6 % Produktionsqualität: zuverlässigere Autos.', v:f.q + ' %', c:facCost(3 + (f.q - 68) / 6 * 2.5), max:f.q >= 98},
+    {a:'lab', n:'Forschungslabor', d:'+5 Forschungspunkte pro Monat.', v:'Stufe ' + f.lab, c:facCost(2.5 + f.lab * 2.5), max:f.lab >= 8}
+  ];
+  const pl = PLANTS.map(p => { const has = S.plants.includes(p.id), early = p.y && p.y > S.y, c = facCost(p.cost);
+    return `<div class="tile ${has ? 'done' : early ? 'lock' : ''}"><div class="pflag">${flagSVG(p.fl)}</div><b>${p.city}</b><small>${p.d}</small>
+<small>🚚 Ohne Zoll in: <b style="color:#fff">${p.regs.map(r => REGIONS.find(x => x.id === r).n).join(', ')}</b></small><div class="kv"><span>Stückkosten</span><b class="${p.unit < 0 ? 'pos' : p.unit > 0 ? 'neg' : ''}">${p.unit ? (p.unit > 0 ? '+' : '−') + Math.round(Math.abs(p.unit) * 100) + ' %' : '±0 %'}</b><span>Kapazität</span><b>+100 Autos/Tag</b><span>Baukosten</span><b>${money(c)}</b></div>
+${has ? '<span class="tag g">✓ In Betrieb</span>' : early ? `<span class="tag">🔒 ab ${p.y}</span>` : `<button class="bp" data-a="buildPlant" data-v="${p.id}" ${S.money >= c ? '' : 'disabled'}>Werk bauen</button>`}</div>`; }).join('');
+  const hq = HQS.find(h => h.id === S.firm.hq);
+  return `<h2>Fabrik</h2><p>Kapazität: <b>${num(capPerDay())}</b> Autos pro Tag · Unterhalt: <b>${money(overhead())}</b> pro Monat.</p>
+<h3 class="sub">Hauptwerk ${hq.city}</h3><div class="tiles">${items.map(i => `<div class="tile"><b>${i.n}</b><small>${i.d}</small><div class="kv"><span>Aktuell</span><b>${i.v}</b><span>Kosten</span><b>${i.max ? '—' : money(i.c)}</b></div>${i.max ? '<span class="tag g">Maximum</span>' : `<button class="bp" data-a="fac" data-v="${i.a}" ${S.money >= i.c ? '' : 'disabled'}>Ausbauen</button>`}</div>`).join('')}</div>
+<h3 class="sub">Werke weltweit</h3><p style="color:#c7d2ee">Ohne Werk oder Hauptsitz in einer Region kosten Transport und Zoll 8 % vom Verkaufspreis. Ihr günstigstes Werk senkt die Stückkosten aller neuen Modelle.</p><div class="tiles">${pl}</div>`;
+}
+function pgRace() {
+  const r = S.race, fee = 1.5e6 * INF(S.y), entered = r.y === S.y && r.model;
+  const cand = S.models.filter(m => m.status !== 'stopped');
+  const table = Object.entries(r.y === S.y ? r.pts : {}).sort((a, b) => b[1] - a[1]);
+  return `<h2>Motorsport</h2><p>Jede Saison hat 5 Rennen (März, Mai, Juli, September, November). Siege bringen Fans und Preisgeld, der Meistertitel zählt für das Ziel „Führung im Motorsport“. Gewonnene Titel: <b>${S.titles}</b></p>
+${entered ? `<div class="box"><h3>Saison ${S.y} – Ihr Auto: ${esc(S.models.find(m => m.id === r.model).name)}</h3><p>Rennen gefahren: ${r.n} / 5</p>
+<div class="list">${table.map(([t, p], i) => `<div class="row" style="${t === S.firm.name ? 'border-color:var(--blue2)' : ''}"><b style="width:26px">${i + 1}.</b><span class="grow">${esc(t)}</span><b>${p} Pkt.</b></div>`).join('')}</div></div>` :
+  `<div class="box"><h3>Für die Saison ${S.y} melden</h3><p>Startgebühr: <b>${money(fee)}</b>. ${S.m > 8 ? 'Diese Saison ist fast vorbei – melden Sie sich für nächstes Jahr.' : ''} Am besten mit einem Auto der Klasse Sport oder Rennstrecke.</p>
+${cand.length ? `<div class="list">${cand.map(m => { const rt = ratings(m.R); return `<div class="row"><span class="grow"><b>${esc(m.name)}</b> <small>Rennwert ${Math.round(rt.perf * .55 + rt.handling * .45)}</small></span><button class="bp" style="min-height:36px" data-a="raceEnter" data-v="${m.id}" ${S.money >= fee && S.m <= 8 ? '' : 'disabled'}>Melden</button></div>`; }).join('')}</div>` : '<p>Sie brauchen zuerst ein Modell.</p>'}</div>`}`;
+}
+function pgFinance() {
+  const h = S.hist.slice(-24), max = Math.max(1, ...h.map(x => Math.max(Math.abs(x.rev), Math.abs(x.cost))));
+  const tot = S.hist.reduce((a, x) => ({rev:a.rev + x.rev, cost:a.cost + x.cost}), {rev:0, cost:0});
+  return `<h2>Finanzen</h2><div class="tiles" style="margin-bottom:12px"><div class="tile"><small>Budget</small><b class="big">${money(S.money)}</b></div><div class="tile"><small>Umsatz gesamt</small><b class="big">${money(tot.rev)}</b></div>
+<div class="tile"><small>Ausgaben gesamt</small><b class="big">${money(tot.cost)}</b></div><div class="tile"><small>Unterhalt pro Monat</small><b class="big">${money(overhead())}</b></div></div>
+<div class="box"><h3>Umsatz (blau) und Ausgaben (rot) der letzten 24 Monate</h3><div style="display:flex;gap:4px;height:180px;align-items:flex-end">${h.map(x => `<div style="flex:1;display:flex;gap:1px;align-items:flex-end;height:100%" title="${MONTHS[x.m]} ${x.y}"><i style="flex:1;background:#3b8cff;height:${x.rev / max * 100}%"></i><i style="flex:1;background:#ff5a4e;height:${x.cost / max * 100}%"></i></div>`).join('') || '<p>Noch keine Daten</p>'}</div></div>
+<div class="box" style="margin-top:12px"><h3>Letzte Monate</h3><div class="list">${S.hist.slice(-12).reverse().map(x => `<div class="row"><span style="width:80px">${MONTHS[x.m]} ${x.y}</span><span class="grow">${num(x.sales)} Autos</span><span>${money(x.rev)}</span><b class="${x.profit < 0 ? 'neg' : 'pos'}" style="width:90px;text-align:right">${money(x.profit)}</b></div>`).join('')}</div></div>`;
+}
+function pgGoals() {
+  const g = S.firm.goal, prog = {fans:[S.fans, 1e6, num(S.fans) + ' / 1 Mio. Fans'], hist:[S.created, 200, S.created + ' / 200 Modelle'], rich:[S.money, 1e9, money(S.money) + ' / 1 Mrd.'], race:[S.titles, 1, S.titles + ' / 1 Titel']};
+  return `<h2>Ziele & Statistik</h2><div class="tiles">${GOALS.map(x => { const [v, m, t] = prog[x.id]; const p = clamp(v / m, 0, 1);
+    return `<div class="tile ${p >= 1 ? 'done' : ''}" style="${x.id === g ? 'border-color:var(--gold)' : ''}">${icon(x.ic, 'x').replace('class="x"', 'width="50" height="50"')}<b>${x.n}${x.id === g ? ' ★ Ihr Ziel' : ''}</b><small>${x.d}</small><div class="prog"><i style="width:${p * 100}%"></i></div><small>${t}</small></div>`; }).join('')}</div>
+<div class="box" style="margin-top:12px"><div class="kv"><span>Gegründet</span><b>${START_YEAR}</b><span>Modelle gebaut</span><b>${S.created}</b><span>Autos verkauft</span><b>${num(S.models.reduce((a, m) => a + m.sold, 0))}</b><span>Marktanteil</span><b>${dec(S.share, 2)} %</b><span>Erforschte Technik</span><b>${Object.keys(S.tech).length} / ${TECH.length}</b></div></div>`;
+}
+
+/* ---------- Simulation ---------- */
+function awareness() { return clamp(1 - Math.exp(-S.fans / 300000) + S.mktAw, 0, 1); }
+function attOf(m) { const age = (S.y - m.year) + (S.m - (m.mon || 0)) / 12; return clamp((m.R.att / 100) * (1 - age * 0.07), .35, 1.2) + (m.hype || 0); }
+function rpPerMonth() { const act = S.models.filter(m => m.made < m.order).length; return (3 + S.factory.lines * 1.5 + S.factory.lab * 5 + act * 2.5) * (1 + (hqE(S).rp || 0)); }
+function overhead() { return (180000 + S.factory.lines * 60000 + S.factory.lab * 70000) * INF(S.y); }
+function dayTick() {
+  const act = S.models.filter(m => m.made < m.order);
+  if (act.length) {
+    const cap = capPerDay() / act.length;
+    for (const m of act) { const n = Math.min(cap, m.order - m.made); m.made += n; m.stock += n; S.money -= n * m.cost; m.spent = (m.spent || 0) + n * m.cost;
+      if (m.made >= m.order) { m.made = m.order; news(`Produktion von „${m.name}“ abgeschlossen.`); toast(`✓ „${m.name}“ fertig produziert`); } }
+  }
+  if (++S.day >= 30) { S.day = 0; monthTick(); }
+}
+function monthTick() {
+  const y = S.y; let sales = 0, rev = 0, costs = 0, market = 0;
+  const aw = awareness();
+  for (const r of REGIONS) for (const c of CLASSES) market += r.size * Math.pow(1 + r.g, y - START_YEAR) * r.mix[c.id];
+  for (const m of S.models) {
+    m.soldMonth = 0; if (m.status === 'stopped' && m.stock <= 0) continue;
+    let want = 0, wantUnc = 0;
+    for (const rid of m.regions) {
+      const r = REGIONS.find(x => x.id === rid);
+      if (m.R.emis > emLimit(r, y)) { if (!m.banned) m.banned = {}; if (!m.banned[rid]) { m.banned[rid] = 1; news(`„${m.name}“ erfüllt die neue Abgasnorm in ${r.n} nicht mehr und darf dort nicht verkauft werden.`); } continue; }
+      m.cls.filter(Boolean).forEach((cid, ci) => {
+        let mk = r.size * Math.pow(1 + r.g, y - START_YEAR) * r.mix[cid];
+        if (oilCrisis(y) && ['offroad', 'sport', 'luxus'].includes(cid)) mk *= .7;
+        const q = classScore(m.R, cid, y, r.taste) * attOf(m) * Math.sqrt(m.R.rel / 80);
+        const ep = expPrice(cid, y) * clamp(q, .5, 2.2);
+        const pf = Math.min(3, Math.pow(ep / m.price, 1.8));
+        const w_ = mk * 0.2 * Math.pow(clamp(q, 0, 2.5), 3) * pf * (0.2 + 0.8 * aw) * (ci ? .55 : 1);
+        want += w_; if (!covered(S, rid)) wantUnc += w_;
+      });
+    }
+    want *= 0.9 + Math.random() * 0.2;
+    if (m.status === 'stopped') want *= 1.5;
+    const n = Math.floor(Math.min(m.stock, want));
+    const price = m.status === 'stopped' ? m.price * .6 : m.price;
+    m.stock -= n; m.sold += n; m.soldMonth = n; sales += n; rev += n * price;
+    if (want > 0) costs += n * price * 0.08 * (wantUnc / want);
+    const warranty = n * (m.R.repair || 0) * (1 - m.R.rel / 100) * 0.6; costs += warranty;
+    const q0 = classScore(m.R, m.cls[0], y);
+    S.fans += n * (0.2 * clamp(q0, .3, 2)) * (S.firm.job === 'pub' ? 1.025 : 1);
+    if (m.R.rel < 55) S.fans = Math.max(0, S.fans - n * 0.15);
+    m.hype = Math.max(0, (m.hype || 0) * 0.85 - 0.002);
+    if (m.auto && m.status !== 'stopped' && m.made >= m.order && m.stock < Math.max(want * 1.5, 500)) {
+      const add = m.batch || 10000; m.order += add; news(`Auto-Auswahl: ${num(add)} weitere „${m.name}“ in Auftrag gegeben.`);
+    }
+    m.revenue = (m.revenue || 0) + n * price;
+  }
+  const oh = overhead(), storage = S.models.reduce((a, m) => a + m.stock * m.cost * 0.004, 0);
+  costs += oh + storage;
+  if (S.money < 0) costs += -S.money * 0.01;
+  /* Produktionskosten dieses Monats */
+  const prodSpent = S.models.reduce((a, m) => a + (m.spent || 0), 0); S.models.forEach(m => m.spent = 0);
+  S.money += rev - costs;
+  S.share = market ? sales / market * 100 : 0;
+  S.rp += rpPerMonth();
+  S.mktAw *= 0.9;
+  S.campaigns.forEach(c => { const k = CAMPAIGNS.find(x => x.id === c.id); S.fans += k.fans * Math.pow(1.03, y - START_YEAR) / k.mo; S.mktAw += k.aw / k.mo; c.left--; });
+  S.campaigns = S.campaigns.filter(c => c.left > 0);
+  S.fans = Math.round(S.fans);
+  S.hist.push({y, m:S.m, sales, rev, cost:costs + prodSpent + (S.monthExtra || 0), profit:rev - costs - prodSpent - (S.monthExtra || 0)});
+  S.monthExtra = 0;
+  if (S.hist.length > 240) S.hist.shift();
+  if ([2, 4, 6, 8, 10].includes(S.m) && S.race.y === y && S.race.model) runRace();
+  if (++S.m >= 12) { S.m = 0; S.y++; yearTick(); }
+  checkGoals();
+  if (S.money < -15e6 * INF(S.y) && !S.broke) { S.broke = 1; S.speed = 0; modal(`<h3>Pleite!</h3><p>Die Bank kündigt Ihre Kredite. ${esc(S.firm.name)} ist zahlungsunfähig.</p><div class="btns"><button class="bd" data-a="closeModal">Trotzdem weiter</button><button class="bp" data-a="newGame">Neues Spiel</button></div>`); }
+  else if (S.money < 0 && S.m % 3 === 0) toast('⚠ Budget im Minus – es fallen Zinsen an');
+  save();
+}
+function yearTick() {
+  const y = S.y;
+  BODIES.filter(b => b.y === y).forEach(b => news(`Neue Karosserie verfügbar: ${b.n}.`));
+  TECH.filter(t => t.y === y).forEach(t => news(`Neue Forschung möglich: ${t.n}.`));
+  CAMPAIGNS.filter(c => c.y === y).forEach(c => news(`Neue Werbeform: ${c.n}.`));
+  REGIONS.forEach(r => r.em.forEach(([yy, v]) => { if (yy === y) news(`${r.n}: Neue Abgasnorm – höchstens ${v} g/km.`); }));
+  if (y === 1973 || y === 1979) news('Ölkrise! Benzin wird teuer, sparsame Autos sind jetzt sehr gefragt.');
+  if (y === 2008) news('Finanzkrise: Käufer achten wieder stark auf den Verbrauch.');
+  if (y === 1990) news('Sicherheit wird zum Verkaufsargument – Airbags und ABS sind gefragt.');
+  toast(`Frohes neues Jahr ${y}!`);
+}
+function runRace() {
+  const r = S.race, m = S.models.find(x => x.id === r.model); if (!m) return;
+  const rt = ratings(m.R), y = S.y;
+  const me = rt.perf * .55 + rt.handling * .45 + Math.random() * 10;
+  const field = [{t:S.firm.name, s:me}].concat(AI_TEAMS.map((t, i) => ({t, s:(30 + (y - START_YEAR) * 0.9) * (0.82 + i * 0.04) + Math.random() * 14})));
+  field.sort((a, b) => b.s - a.s);
+  const PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  field.forEach((f, i) => r.pts[f.t] = (r.pts[f.t] || 0) + PTS[i]);
+  const pos = field.findIndex(f => f.t === S.firm.name) + 1;
+  r.n++; const prize = (PTS[pos - 1] || 0) * 60000 * INF(y); S.money += prize;
+  S.fans += Math.round((11 - pos) * 1500 * Math.pow(1.03, y - START_YEAR));
+  news(`Rennen ${r.n}/5: „${m.name}“ wird ${pos}. – Preisgeld ${money(prize)}.`); toast(`🏁 Rennen ${r.n}: Platz ${pos}`);
+  if (r.n >= 5) {
+    const tab = Object.entries(r.pts).sort((a, b) => b[1] - a[1]), place = tab.findIndex(t => t[0] === S.firm.name) + 1;
+    if (place === 1) { S.titles++; S.fans += 60000; news(`🏆 ${S.firm.name} ist Meister der Saison ${y}!`); modal(`<h3>🏆 Meister!</h3><p>„${esc(m.name)}“ gewinnt die Meisterschaft ${y}. +60.000 Fans!</p><div class="btns"><button class="bp" data-a="closeModal">Super</button></div>`); }
+    else news(`Saison ${y} beendet: Platz ${place} in der Meisterschaft.`);
+    S.race = {y:0, model:null, pts:{}, n:0};
+  }
+}
+function checkGoals() {
+  const done = {fans:S.fans >= 1e6, hist:S.created >= 200, rich:S.money >= 1e9, race:S.titles >= 1};
+  for (const g of GOALS) if (done[g.id] && !S.goalsDone[g.id]) {
+    S.goalsDone[g.id] = 1; news('Ziel erreicht: ' + g.n);
+    if (g.id === S.firm.goal) { S.speed = 0; modal(`<h3>🏆 Globales Ziel erreicht!</h3><p>${esc(S.firm.name)} hat „${g.n}“ geschafft (${g.d}) – im Jahr ${S.y}. Sie können einfach weiterspielen.</p><div class="btns"><button class="bp" data-a="closeModal">Weiterspielen</button></div>`); }
+  }
+}
+
+/* ---------- Zeitschleife ---------- */
+let acc = 0, lastT = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = now - lastT; lastT = now;
+  if (!S || !S.firm.done || !S.speed || $('#modal').innerHTML || !['hub', 'models', 'research', 'marketing', 'factory', 'motorsport', 'finance', 'news', 'goals'].includes(UI.scr)) return;
+  acc += dt; const per = [0, 450, 160, 50][S.speed]; let n = 0, mo = S.m;
+  while (acc >= per && n < 40) { acc -= per; dayTick(); n++; }
+  if (n) liveRefresh(mo !== S.m);
+}, 50);
+function liveRefresh(newMonth) {
+  const h = document.querySelector('.hud'); if (h) { const t = document.createElement('div'); t.innerHTML = hud(UI.scr === 'hub' ? S.firm.name : 'Büro', UI.scr === 'hub' ? 'Büro' : (PAGE_T[UI.scr] || ''), UI.scr === 'hub' ? false : 'hubBack'); h.replaceWith(t.querySelector('.hud')); }
+  if (UI.scr === 'hub') { const p = $('#prodBox'); if (p) p.innerHTML = prodBox(); if (newMonth) { const s = $('#salesBox'); if (s) s.innerHTML = salesBox(); } }
+  else if (newMonth && ['models', 'finance', 'motorsport', 'goals'].includes(UI.scr)) { const pg = document.querySelector('.page'), sc = pg ? pg.scrollTop : 0; render(); const p2 = document.querySelector('.page'); if (p2) p2.scrollTop = sc; }
+}
+
+/* ---------- Konstrukteur-Hilfen ---------- */
+function startDraft(C) {
+  UI.msg = null;
+  if (C && !C.q) C.q = {};
+  if (C && !C.morph) C.morph = {};
+  if (!C) { C = newCar(S); C.gen = genIdxFor(C.body, S.y); applyGen(C, S); }
+  else if (C.gen == null || BODY_GENS[C.body][C.gen][0] > S.y) { C.gen = genIdxFor(C.body, S.y); applyGen(C, S); }
+  S.draft = {mode:'car', C: C || newCar(S), E:null, step:0, page:0, units:5000, auto:true, pres:false};
+  UI.sel = 0; UI.specView = 0; UI.scr = 'des';
+  if (!S.seen.firstCar) { say('Fangen wir an! Wählen Sie zuerst eine Karosserie. Denken Sie daran: Je moderner die Karosserie, desto besser verkauft sich das Auto.'); S.seen.firstCar = 1; }
+  render();
+}
+function stepEnter() {
+  const st = stepNow().id, s = S.seen;
+  const msgs = {cls:'Legen Sie eine oder zwei Klassenkarten in die Felder. Die Klasse bestimmt, welche Käufer das Auto ansprechen soll.', safety:'Jetzt zur Sicherheit. Bessere Materialien und Airbags schützen die Insassen.',
+    engine:'Ohne Motor fährt nichts. Erstellen Sie einen neuen Motor oder nehmen Sie einen vorhandenen.', family:'Hier konstruieren Sie den Motor – vom Block bis zum Auspuff. Mit dem Qualitätsregler machen Sie jeden Bereich besser oder billiger. Links sehen Sie live die Werte, ein Tipp auf „Spezifikationen“ zeigt die Leistungskurve.',
+    gear:'Getriebe und Antrieb bestimmen Fahrverhalten und Geländetauglichkeit.', tires:'Jeder Reifenhersteller hat Stärken und Schwächen.', look:'Jetzt das Aussehen – die Farbe beeinflusst die Attraktivität.', final:'Fast fertig! Prüfen Sie die Marktbewertung: Über 100 % sind Sie besser als die Konkurrenz.'};
+  if (msgs[st] && !s['st_' + st]) { s['st_' + st] = 1; say(msgs[st]); }
+  if (st === 'crash') { const R = calcCar(D().C, S); say(R.stars < 1 ? 'Beim nächsten Mal sollten stärkere Karosseriematerialien verwendet werden.' : R.stars < 2.5 ? 'Ordentlich, aber da geht noch mehr.' : 'Hervorragende Sicherheitswerte!', true); }
+}
+function moveOpt(obj, k, d, L) {
+  const av = L.map((o, i) => ok(o) ? i : -1).filter(i => i >= 0);
+  let cur = k === 'seats' ? (obj.seats < 0 ? Math.min(1, L.length - 1) : obj.seats) : obj[k];
+  let p = av.indexOf(cur); if (p < 0) p = 0;
+  const np = clamp(p + d, 0, av.length - 1); obj[k] = av[np];
+}
+function fixDraft() {
+  const C = D().C, E = D().E;
+  if (E) { const vl = listOf({k:'valves'}); if (!ok(vl[E.valves])) E.valves = 0; if (E.cyl >= OPT.layout[E.layout].cyl.length) E.cyl = 0; }
+  if (C) {
+    const gl = listOf({k:'gears'}); if (!gl[C.gears] || !ok(gl[C.gears])) C.gears = Math.max(0, gl.findIndex(ok));
+    if (C.brakeR === 0) C.calR = 0; else if (C.calR === 0) C.calR = 1;
+    if (C.brakeF === 0) C.calF = 0; else if (C.calF === 0) C.calF = 1;
+  }
+}
+
+/* ---------- Motor-Probelauf ---------- */
+let rev = {on:false, rpm:800, raf:0};
+function bindPedal() {
+  const p = $('#pedal'); if (!p) return;
+  const e = calcEngine(D().E, S);
+  const down = ev => { ev.preventDefault(); rev.on = true; actx(); };
+  const up = () => { rev.on = false; };
+  p.addEventListener('pointerdown', down); p.addEventListener('pointerup', up); p.addEventListener('pointerleave', up); p.addEventListener('pointercancel', up);
+  cancelAnimationFrame(rev.raf); rev.rpm = e.kind === 'ev' ? 0 : 800;
+  let last = performance.now();
+  const loop = t => {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    const lim = e.kind === 'ev' ? 12000 : e.lim, idle = e.kind === 'ev' ? 0 : 800;
+    const k = clamp(e.peakP / 60, .6, 4);
+    rev.rpm += rev.on ? (lim * 1.05 - rev.rpm) * dt * 1.6 * k : (idle - rev.rpm) * dt * 2.2;
+    if (rev.rpm > lim) rev.rpm = lim - 150 * Math.random();
+    const g = $('#gauge'); if (!g) { engineSound(false, 0, 0, 0); return; }
+    const boost = D().E.turbo && rev.on ? clamp((rev.rpm - 2000) / 3000, 0, 1) : 0;
+    g.innerHTML = gaugeSVG(rev.rpm, lim, boost);
+    if (e.kind !== 'ev') engineSound(true, rev.rpm, e.cyl, e.noise); else engineSound(rev.on, rev.rpm / 3, 6, 0);
+    rev.raf = requestAnimationFrame(loop);
+  };
+  rev.raf = requestAnimationFrame(loop);
+}
+function stopRev() { cancelAnimationFrame(rev.raf); engineSound(false, 0, 0, 0); }
+
+/* ---------- Aktionen ---------- */
+const A = {
+  closeAdv() { UI.msg = null; const a = document.querySelector('.adv'); if (a) a.remove(); },
+  closeModal() { modal(''); render(); },
+  newGame() {
+    if (loadRaw() && !S.broke && !confirmNew) { confirmNew = true; modal(`<h3>Neues Spiel?</h3><p>Ihr bisheriger Spielstand wird überschrieben.</p><div class="btns"><button class="bd" data-a="closeModal">Abbrechen</button><button class="bp" data-a="newGame">Neues Spiel</button></div>`); return; }
+    confirmNew = false; modal(''); try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    S = freshState(); S.firm.name = FIRM_NAMES[Math.floor(Math.random() * FIRM_NAMES.length)]; UI.step = 0; go('wiz');
+  },
+  continue() { const s = load(); if (!s) return; S = s; UI.msg = null; if (S.draft) { UI.scr = 'des'; UI.sel = 0; render(); } else go('hub'); },
+  wizNext() { if (WIZ[UI.step] === 'name') { const v = ($('#fname') || {}).value; if (!v || !v.trim()) { toast('Bitte einen Namen eingeben'); return; } S.firm.name = v.trim(); } UI.step++; render(); blip(); },
+  wizBack() { if (UI.step > 0) { UI.step--; render(); } else go('menu'); },
+  randName() { S.firm.name = FIRM_NAMES[Math.floor(Math.random() * FIRM_NAMES.length)]; render(); },
+  logo(el) { const k = el.dataset.k, n = k === 'sym' ? LOGO_SYM.length : LOGO_SHAPE.length; S.firm.logo[k] = (S.firm.logo[k] + +el.dataset.d + n) % n; render(); },
+  logoSet(el) { S.firm.logo[el.dataset.k] = +el.dataset.v; render(); blip(600, .03); },
+  ftab(el) { UI.ftab = +el.dataset.v; render(); },
+  randLogo() { const L = S.firm.logo; L.sym = Math.floor(Math.random() * LOGO_SYM.length); L.shape = Math.floor(Math.random() * LOGO_SHAPE.length); L.h1 = Math.floor(Math.random() * 360); L.h2 = Math.floor(Math.random() * 360); render(); },
+  pickHQ(el) { S.firm.hq = el.dataset.v; render(); const c = document.querySelector('.city.on'); if (c) c.scrollIntoView({inline:'center', block:'nearest'}); },
+  pickGoal(el) { S.firm.goal = el.dataset.v; render(); },
+  pickJob(el) { S.firm.job = el.dataset.v; render(); },
+  found() {
+    S.firm.done = true; if (S.firm.job === 'biz') S.money *= 1.2; if (S.firm.job === 'inv') S.rp += 50;
+    news(`${S.firm.name} wurde in ${HQS.find(h => h.id === S.firm.hq).city} gegründet.`); S.unread = 0;
+    startDraft();
+  },
+  /* Konstrukteur */
+  next() {
+    const d = D(), st = stepNow();
+    if (!canNext()) return;
+    if (st.pages && d.page < st.pages.length - 1) { d.page++; render(); return; }
+    if (d.mode === 'car' && st.id === 'final') { A.nameCar(); return; }
+    d.step++; d.page = 0; UI.msg = null; stepEnter(); render(); blip(700);
+  },
+  dBack() {
+    const d = D(); UI.msg = null;
+    if (d.page > 0) { d.page--; render(); return; }
+    if (d.step > 0) { d.step--; const st = stepNow(); d.page = 0; if (st.id === 'crash') d.step--; render(); return; }
+    if (d.mode === 'eng') { stopRev(); d.mode = 'car'; d.step = d.ret; d.page = 0; d.E = null; render(); return; }
+    modal(`<h3>Entwurf verwerfen?</h3><p>Das Auto wird nicht gespeichert.</p><div class="btns"><button class="bd" data-a="closeModal">Weiter bauen</button><button class="bp" data-a="discard">Verwerfen</button></div>`);
+  },
+  discard() { S.draft = null; modal(''); go(S.models.length ? 'hub' : 'hub'); },
+  page(el) { const d = D(), n = stepNow().pages.length; d.page = (d.page + +el.dataset.d + n) % n; render(); },
+  opt(el) {
+    const o = el.dataset.o, k = el.dataset.k, obj = objOf(o);
+    const L = listOf((stepNow().pages || []).flatMap(p => p.f || []).find(f => f.k === k) || {k});
+    moveOpt(obj, k, +el.dataset.d, L);
+    if (k === 'layout') obj.cyl = 0;
+    if (k === 'gearbox') obj.gears = 0;
+    fixDraft(); render(); blip(520, .03);
+  },
+  sld(el) {
+    const f = (stepNow().pages || []).flatMap(p => p.f || []).find(x => x.k === el.dataset.k);
+    const obj = objOf(el.dataset.o); obj[f.k] = clamp(obj[f.k] + +el.dataset.d, f.min, f.max); render();
+  },
+  body(el) { const C = D().C, av = BODIES.filter(b => b.y <= S.y), i = av.findIndex(b => b.id === C.body); C.body = av[clamp(i + +el.dataset.d, 0, av.length - 1)].id; C.seats = -1; render(); blip(500, .03); },
+  clsPick(el) { const C = D().C, v = el.dataset.v; if (C.cls.includes(v)) return; if (!C.cls[0]) C.cls[0] = v; else C.cls[1] = v; render(); blip(); },
+  clsClear(el) { const C = D().C, i = +el.dataset.v; if (i === 0) { C.cls[0] = C.cls[1]; C.cls[1] = null; } else C.cls[1] = null; render(); },
+  brand(el) { D().C.tireBrand = el.dataset.v; render(); },
+  chrome(el) { D().C.chrome = +el.dataset.v; render(); },
+  randLook() { const C = D().C; C.color = {h:Math.floor(Math.random() * 360), s:Math.floor(Math.random() * 80), l:25 + Math.floor(Math.random() * 55)}; C.rimStyle = Math.floor(Math.random() * OPT.rim.length); render(); },
+  specView() { UI.specView = (UI.specView + 1) % 3; const s = $('#specs'); if (s) s.innerHTML = specsHTML(); },
+  info(el) { toast(INFO[el.dataset.k] || 'Wirkt sich auf die Werte links aus – probieren Sie es aus!'); },
+  engSel(el) { const n = S.engines.filter(x => !x.hidden).length; UI.sel = clamp(UI.sel + +el.dataset.d, 0, n - 1); render(); },
+  newEngine() {
+    const t = [{k:'ice', n:'Motor', d:'Ein Motor, der mit Benzin oder Diesel läuft.', ok:true}, {k:'hyb', n:'Hybrid', d:'Verbrenner mit zusätzlichem Elektromotor: deutlich sparsamer.', ok:!!S.tech.e_hybrid, y:1997},
+      {k:'ev', n:'Elektromotor', d:'Ein geräuscharmer und umweltfreundlicher Motor, der von einer Traktionsbatterie angetrieben wird.', ok:!!S.tech.e_elek, y:2004}];
+    modal(`<h3>Motorart wählen</h3><div class="list">${t.map(x => `<button class="tile ${x.ok ? '' : 'lock'}" data-a="engKind" data-v="${x.k}" ${x.ok ? '' : 'disabled'}><b>${x.ok ? '' : '🔒 '}${x.n}</b><small>${x.d}${x.ok ? '' : ' – Forschung nötig (ab ' + x.y + ')'}</small></button>`).join('')}</div><div class="btns"><button class="bd" data-a="closeModal">Abbrechen</button></div>`);
+  },
+  engKind(el) { const d = D(); modal(''); d.ret = d.step; d.mode = 'eng'; d.step = 0; d.page = 0; d.E = newEngine(); d.E.q = {}; if (el.dataset.v === 'ev') d.E.kind = 'ev'; if (el.dataset.v === 'hyb') d.E.hybrid = 1; stepEnter(); render(); },
+  editEngine() { const d = D(), e = S.engines.filter(x => !x.hidden)[UI.sel]; if (!e) return; d.ret = d.step; d.mode = 'eng'; d.step = 0; d.page = 0; d.E = JSON.parse(JSON.stringify(e.d)); d.E.q = d.E.q || {}; d.E.name = e.name + ' B'; render(); },
+  delEngine() { const e = S.engines.filter(x => !x.hidden)[UI.sel]; if (!e) return; e.hidden = true; if (D().C.engine === e.id) D().C.engine = null; UI.sel = 0; render(); },
+  saveEngine() {
+    const d = D(), e = calcEngine(d.E, S); stopRev();
+    const name = (($('#engName') || {}).value || e.name).trim() || e.name;
+    const id = uid(); d.E.name = name; S.engines.push({id, name, d: JSON.parse(JSON.stringify(d.E)), year:S.y});
+    d.mode = 'car'; d.step = d.ret; d.page = 0; d.E = null;
+    UI.sel = S.engines.filter(x => !x.hidden).findIndex(x => x.id === id);
+    say(S.engines.length === 1 ? 'Ausgezeichnet! Der erste Motor ist fertig. Jetzt bauen wir ihn in die Karosserie ein.' : 'Motor gespeichert. Bereit zum Einbau!');
+    render(); blip(880, .12);
+  },
+  install() { const d = D(), e = S.engines.filter(x => !x.hidden)[UI.sel]; d.C.engine = e.id; d.step++; d.page = 0; UI.msg = null; stepEnter(); render(); blip(700); },
+  nameCar() {
+    const C = D().C; if (!C.name) C.name = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)];
+    modal(`<h3>Einen Automobilnamen erstellen</h3><div class="mrow"><input id="carName" class="nameIn" style="margin:0" maxlength="20" value="${esc(C.name)}"><button class="bs" data-a="diceName">🎲</button></div><div class="btns"><button class="bd" data-a="closeModal">Zurück</button><button class="bp" data-a="nameOk">✓ Fortfahren</button></div>`);
+  },
+  diceName() { $('#carName').value = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)]; },
+  nameOk() { const v = ($('#carName').value || '').trim(); if (!v) return; D().C.name = v; D().C.year = S.y; modal(''); const h = HQS.find(x => x.id === S.firm.hq); if (!D().C.regions.length) D().C.regions = [h.reg]; UI.sel = null; UI.scr = 'regions'; render(); },
+  regOpen(el) { UI.sel = el.dataset.v; render(); },
+  regClose() { UI.sel = null; render(); },
+  regToggle(el) { const r = D().C.regions, v = el.dataset.v, i = r.indexOf(v); if (i >= 0) r.splice(i, 1); else r.push(v); UI.sel = null; render(); },
+  regBack() { UI.scr = 'des'; render(); },
+  regNext() { UI.scr = 'price'; render(); },
+  priceBack() { if (UI.priceModel) { UI.priceModel = null; S.draft = null; go('models'); return; } UI.scr = 'regions'; render(); },
+  priceOk() {
+    if (UI.priceModel) { const m = S.models.find(x => x.id === UI.priceModel); m.price = D().C.price; UI.priceModel = null; S.draft = null; toast('Preis geändert'); go('models'); return; }
+    UI.scr = 'prod'; render();
+  },
+  prodBack() { UI.scr = 'price'; render(); },
+  units(el) { const d = D(); d.units = clamp(d.units + +el.dataset.d, 1000, 200000); render(); },
+  toggleAuto() { D().auto = !D().auto; render(); },
+  togglePres() { D().pres = !D().pres; render(); },
+  startProd() {
+    const d = D(), C = d.C, R = calcCar(C, S);
+    const regs = C.regions.reduce((a, id) => a + regCost(REGIONS.find(r => r.id === id)), 0), pres = d.pres ? 3e6 * INF(S.y) : 0;
+    const up = R.tooling + regs + pres;
+    if (S.money < up) { toast('Nicht genug Geld für Ausstattung und Regionen'); return; }
+    S.money -= up; S.monthExtra = (S.monthExtra || 0) + up;
+    C.regions.forEach(r => S.regions[r] = 1);
+    const eng = S.engines.find(x => x.id === C.engine);
+    const Rs = Object.assign({}, R); delete Rs.eng; Rs.cyl = R.eng ? R.eng.cyl : 0;
+    const m = {id:uid(), name:C.name, C:JSON.parse(JSON.stringify(C)), Ed:JSON.parse(JSON.stringify(eng.d)), R:Rs, cls:C.cls.slice(), regions:C.regions.slice(), price:C.price, cost:R.cost,
+      year:S.y, mon:S.m, order:d.units, batch:d.units, made:0, stock:0, sold:0, soldMonth:0, auto:d.auto, hype:d.pres ? .25 : .08, status:'sale'};
+    S.models.push(m); S.created++; S.draft = null;
+    news(`Produktion von „${m.name}“ gestartet (${num(d.units)} Stück).`);
+    say(S.created === 1 ? 'Produktion gestartet! Während das Modell gebaut wird, sammeln wir Forschungspunkte – das hilft bei zukünftigen Verbesserungen. Mit ▶ läuft die Zeit.' : `„${esc(m.name)}“ geht in Produktion!`);
+    if (!S.speed) S.speed = 1;
+    go('hub'); blip(880, .15);
+  },
+  /* Büro */
+  go(el) { const v = el.dataset ? el.dataset.v : el; UI.msg = null; go(v); },
+  hubBack() { go('hub'); },
+  back() { go('hub'); },
+  menuBack() { save(); go('menu'); },
+  newCar() { UI.msg = null; startDraft(); },
+  speed(el) { S.speed = +el.dataset.v; render(); },
+  speedCycle() { if (!S.firm.done) return; S.speed = (S.speed + 1) % 4; if (UI.scr === 'hub') render(); else liveRefresh(false); },
+  cat(el) { UI.cat = el.dataset.v; render(); },
+  research(el) { const t = TECH.find(x => x.id === el.dataset.v); if (S.rp < t.rp) return; S.rp -= t.rp; S.tech[t.id] = 1; news('Erforscht: ' + t.n); toast('✓ ' + t.n + ' erforscht'); render(); blip(880, .12); },
+  campaign(el) { const c = CAMPAIGNS.find(x => x.id === el.dataset.v), cost = mktCost(c); if (S.money < cost) return; S.money -= cost; S.monthExtra = (S.monthExtra || 0) + cost; S.campaigns.push({id:c.id, left:c.mo}); news('Kampagne gestartet: ' + c.n); render(); },
+  buildPlant(el) {
+    const p = PLANTS.find(x => x.id === el.dataset.v), c = facCost(p.cost);
+    if (S.money < c || S.plants.includes(p.id)) return;
+    S.money -= c; S.monthExtra = (S.monthExtra || 0) + c; S.plants.push(p.id);
+    news(`Neues Werk in ${p.city} eröffnet.`); toast('🏭 Werk ' + p.city + ' eröffnet'); render(); blip(880, .12);
+  },
+  bodySet(el) { const C = D().C; C.body = el.dataset.v; C.seats = -1; C.gen = genIdxFor(C.body, S.y); applyGen(C, S); render(); blip(500, .03); },
+  genSet(el) { const C = D().C; C.gen = +el.dataset.v; applyGen(C, S); render(); blip(560, .03); },
+  morphReset() { D().C.morph = {}; render(); },
+  wwSet(el) { D().C.ww = +el.dataset.v; render(); },
+  fac(el) {
+    const f = S.factory, a = el.dataset.v;
+    const c = {line:facCost(6 + f.lines * 2), speedUp:facCost(4 + f.speed * 3), quality:facCost(3 + (f.q - 68) / 6 * 2.5), lab:facCost(2.5 + f.lab * 2.5)}[a];
+    if (S.money < c) return; S.money -= c; S.monthExtra = (S.monthExtra || 0) + c;
+    if (a === 'line') f.lines++; if (a === 'speedUp') f.speed++; if (a === 'quality') f.q = Math.min(98, f.q + 6); if (a === 'lab') f.lab++;
+    toast('✓ Ausgebaut'); render();
+  },
+  raceEnter(el) { const fee = 1.5e6 * INF(S.y); if (S.money < fee) return; S.money -= fee; S.monthExtra = (S.monthExtra || 0) + fee; S.race = {y:S.y, model:+el.dataset.v, pts:{}, n:0}; news('Für die Motorsport-Saison ' + S.y + ' gemeldet.'); render(); },
+  reorder(el) {
+    const m = S.models.find(x => x.id === +el.dataset.v);
+    modal(`<h3>„${esc(m.name)}“ nachproduzieren</h3><p>Stückkosten ${money(m.cost)} – wird während der Produktion bezahlt.</p><div class="mrow" style="flex-wrap:wrap">${[5000, 10000, 25000, 50000, 100000].map(n => `<button class="bd" style="flex:1" data-a="reorderGo" data-v="${m.id}" data-n="${n}">${num(n)}</button>`).join('')}</div><div class="btns"><button class="bd" data-a="closeModal">Abbrechen</button></div>`);
+  },
+  reorderGo(el) { const m = S.models.find(x => x.id === +el.dataset.v), n = +el.dataset.n; m.order += n; m.batch = n; modal(''); news(`${num(n)} weitere „${m.name}“ in Auftrag.`); render(); },
+  reprice(el) { const m = S.models.find(x => x.id === +el.dataset.v); UI.priceModel = m.id; S.draft = {mode:'car', C:Object.assign(JSON.parse(JSON.stringify(m.C)), {price:m.price}), step:0, page:0}; UI.scr = 'price'; render(); },
+  newVersion(el) {
+    const m = S.models.find(x => x.id === +el.dataset.v), C = JSON.parse(JSON.stringify(m.C));
+    C.year = S.y; C.price = 0; C.name = m.name.replace(/ (II|III|IV|V|VI)$/, '') + ' ' + (['II', 'III', 'IV', 'V', 'VI'][(m.name.match(/ (II|III|IV|V|VI)$/) ? ['II', 'III', 'IV', 'V'].indexOf(m.name.match(/ (II|III|IV|V|VI)$/)[1]) + 1 : 0)] || 'II');
+    if (!S.engines.find(e => e.id === C.engine)) C.engine = null;
+    if (BODIES.find(b => b.id === C.body).y > S.y) C.body = 'limo';
+    startDraft(C);
+  },
+  stopModel(el) { const m = S.models.find(x => x.id === +el.dataset.v); m.status = 'stopped'; m.order = m.made; m.auto = false; news(`„${m.name}“ wird eingestellt – Restbestand wird mit Rabatt verkauft.`); render(); },
+  modelAuto(el) { const m = S.models.find(x => x.id === +el.dataset.v); m.auto = !m.auto; render(); },
+  /* Menü */
+  changelog() { modal(`<h3>Neuigkeiten</h3>${CHANGELOG.map(c => `<p><b>Version ${c.v}</b> · ${c.d} – ${c.t}</p><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}<div class="btns"><button class="bp" data-a="closeModal">OK</button></div>`); },
+  help() { modal(`<h3>So wird gespielt</h3><p>1. Firma gründen. 2. Auto bauen: Karosserie, Klasse, Sicherheit, Motor (eigene Motoren konstruieren!), Fahrwerk, Aussehen. 3. Regionen wählen, Preis festlegen, produzieren. 4. Im Büro läuft die Zeit: Verkäufe bringen Geld und Fans. Forschen Sie neue Technik, bauen Sie die Fabrik aus und bringen Sie neue Modelle, wenn die alten veralten.</p><p><b>Tipp:</b> Die Marktbewertung im Abschluss zeigt, wie gut Ihr Auto gegen die Konkurrenz ist. Abgasnormen beachten – ein Katalysator wird später Pflicht.</p><div class="btns"><button class="bp" data-a="closeModal">Los geht's</button></div>`); },
+  settings() {
+    const tmp = S || freshState(); if (!S) S = tmp;
+    modal(`<h3>Einstellungen</h3><div class="row"><span class="grow">Ton</span><button class="${S.opt.mute ? 'bd' : 'bp'}" style="min-height:36px" data-a="mute">${S.opt.mute ? 'Aus' : 'An'}</button></div>
+<div class="row"><span class="grow">Spielstand kopieren (Sicherung)</span><button class="bd" style="min-height:36px" data-a="exportSave">Kopieren</button></div>
+<div class="row" style="flex-wrap:wrap"><span class="grow">Spielstand einfügen</span><textarea id="imp" rows="2" style="width:100%;background:#0b1430;color:#fff;border:1px solid #33456f" placeholder="Sicherung hier einfügen"></textarea><button class="bd" style="min-height:36px" data-a="importSave">Laden</button></div>
+<p style="color:var(--dim)">Version ${APP_VERSION}</p><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
+  },
+  mute() { S.opt.mute = !S.opt.mute; save(); A.settings(); },
+  exportSave() { const r = loadRaw(); if (!r) { toast('Noch kein Spielstand'); return; } navigator.clipboard.writeText(r).then(() => toast('In die Zwischenablage kopiert'), () => toast('Kopieren nicht erlaubt')); },
+  importSave() { try { const s = JSON.parse($('#imp').value); if (!s.firm) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); modal(''); A.continue(); } catch (e) { toast('Ungültige Sicherung'); } }
+};
+let confirmNew = false;
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const f = A[el.dataset.a]; if (f) { f(el); }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'fname') { S.firm.name = el.value; return; }
+  if (el.id === 'engName') { D().E.name = el.value; return; }
+  const p = el.dataset.r; if (!p) return;
+  const v = +el.value, parts = p.split('.');
+  let obj = parts[0] === 'logo' ? S.firm.logo : parts[0] === 'eng' ? D().E : parts[0] === 'd' ? D() : D().C;
+  for (let i = 1; i < parts.length - 1; i++) obj = obj[parts[i]];
+  obj[parts[parts.length - 1]] = v;
+  if (el.min && el.max && !el.classList.contains('hue')) el.style.setProperty('--p', (v - el.min) / (el.max - el.min) * 100 + '%');
+  if (parts[0] === 'logo') { $('#logoPrev').innerHTML = logoSVG(S.firm.logo); const dt = $(parts[1] === 'h1' ? '#dot1' : '#dot2'); if (dt) dt.style.background = `hsl(${v},70%,55%)`; document.querySelectorAll(`[data-k="${parts[1] === 'h1' ? 'sym' : 'shape'}"] path`).forEach(pa => pa.setAttribute('fill', `hsl(${v},70%,${parts[1] === 'h1' ? 58 : 50}%)`)); return; }
+  if (UI.scr === 'price') { const cost = calcCar(D().C, S).cost; $('#pv').textContent = '💵 ' + num(v); const pm = $('#pm'); pm.textContent = '💵 ' + num(v - cost); pm.className = v - cost < 0 ? 'neg' : ''; return; }
+  if (UI.scr === 'prod') { const d = D(), R = calcCar(d.C, S), busy = S.models.filter(m => m.order > m.made).length; $('#sv_units').textContent = num(v); $('#mc').textContent = '💵 ' + money(R.cost * v); $('#pd').textContent = num(Math.ceil(v / (capPerDay() / (busy + 1)))) + ' Tage'; return; }
+  const k = parts[parts.length - 1], lab = document.getElementById('sv_' + k);
+  const f = (stepNow().pages || []).flatMap(pg => pg.f || []).find(x => x.k === k);
+  if (lab && f) lab.textContent = f.fmt ? f.fmt(v) : v + (f.u || '');
+  if (parts[1] === 'morph') { const m = $('#sv_m' + k); if (m) m.textContent = (v > 0 ? '+' : '') + v; }
+  if (parts[1] === 'q') { const q = $('#sv_q'); if (q) q.textContent = (v > 0 ? '+' : '') + v; }
+  if (k === 'aero') $('#sv_aero').textContent = (100 - v) + '% / ' + v + '%';
+  if (p === 'car.color.s') $('#sv_cs').textContent = v + '%';
+  if (p === 'car.color.l') $('#sv_cl').textContent = v + '%';
+  refreshParts();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fname') A.wizNext(); if (e.key === 'Enter' && e.target.id === 'carName') A.nameOk(); });
+
+/* ---------- Start ---------- */
+(function boot() {
+  const hot = window.claude && window.claude.hot;
+  const start = data => {
+    S = (data && data.s) ? Object.assign(freshState(), data.s) : (load() || freshState());
+    if (data && data.ui) Object.assign(UI, data.ui); else UI.scr = 'menu';
+    try { render(); } catch (e) { UI.scr = 'menu'; render(); }
+  };
+  if (hot) { hot.snapshot(() => ({s:S, ui:{scr:UI.scr, step:UI.step, sel:UI.sel}})); hot.ready ? hot.ready(start) : start(hot.data); }
+  else start(null);
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.includes('claude')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
