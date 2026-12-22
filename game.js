@@ -18,7 +18,7 @@ function news(t, type = '') { S.news.unshift({y:S.y, m:S.m, t, type}); S.news = 
 const uid = () => S.nextId++;
 
 /* ---------- Namen: Modell + Motor + Linie, z. B. „Rüzgar I“ + „1.8L“ + „Comfort“ ---------- */
-/* Motorkürzel wird immer aus dem eingebauten Motor gebildet; C.badge = Schreibweise (0…2) oder -1 = ohne */
+/* Motorkürzel wird immer aus dem eingebauten Motor gebildet; C.badge = Schreibweise (0…2), -1 = ohne, -2 = eigener Text (C.badgeTxt) */
 function engBadges(E) {
   if (!E) return [];
   const e = calcEngine(E, S), ps = Math.round(e.peakP) + ' PS';
@@ -26,10 +26,20 @@ function engBadges(E) {
   const v = e.disp.toFixed(1), t = (E.turbo ? 'T' : '') + ((OPT.fueltype[E.fueltype] || {}).diesel ? 'D' : '') + (E.kind === 'hyb' ? 'H' : '');
   return [v + 'L', t ? v + t : v, ps];
 }
-const engBadge = (E, b) => b === -1 ? '' : engBadges(E)[b || 0] || '';
+const engBadge = (E, b, own) => b === -1 ? '' : b === -2 ? own || '' : engBadges(E)[b || 0] || '';
 const joinName = (...a) => a.filter(Boolean).join(' ');
 const carEng = C => { const e = S.engines.find(x => x.id === C.engine); return e ? e.d : null; };
-const fullName = C => joinName(C.name, engBadge(carEng(C), C.badge), C.trim);
+const modelName = C => joinName(C.name, C.ver);
+const fullName = C => joinName(modelName(C), engBadge(carEng(C), C.badge, C.badgeTxt), C.trim);
+/* Versionscode: „Rüzgar“ + „I“ / „2“ / „E36“; bei neuer Generation wird weitergezählt */
+const VER_CODES = ['', 'I', 'II', 'III', 'IV', '1', '2', '3', '4'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+function splitVer(n) { const x = n.match(/^(.*\S)\s+([IVX]+|\d{1,3})$/); return x && (/^\d/.test(x[2]) || ROMAN.includes(x[2])) ? [x[1], x[2]] : [n, '']; }
+function nextVer(v) {
+  if (!v) return 'II';
+  const i = ROMAN.indexOf(v); if (i >= 0) return ROMAN[i + 1] || v + 'I';
+  const x = v.match(/^(.*?)(\d+)(\D*)$/); return x ? x[1] + String(+x[2] + 1).padStart(x[2].length, '0') + x[3] : v + ' II';
+}
 const lineName = m => joinName(m.eng, m.trim) || 'Basis';
 /* „Rüzgar I 1.2L“ → „Rüzgar I“, wenn die Zahl am Ende zum Hubraum des Motors passt */
 function stripDisp(name, E) {
@@ -498,31 +508,39 @@ const A = {
     render(); blip(880, .12);
   },
   install() { const d = D(), e = S.engines.filter(x => !x.hidden)[UI.sel]; d.C.engine = e.id; d.step++; d.page = 0; UI.msg = null; stepEnter(); render(); blip(700); },
-  nameCar() {
-    const C = D().C; if (C.badge == null) C.badge = 0; C.trim = C.trim || '';
+  nameEdit() { A.nameCar(null, true); },
+  nameCar(el, edit) {
+    const C = D().C, t = !!C.trimOf; if (C.badge == null) C.badge = 0; C.trim = C.trim || ''; UI.nameEdit = edit === true;
     if (!C.name) C.name = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)];
-    const E = carEng(C), B = engBadges(E), t = !!C.trimOf, own = C.trim && !TRIM_NAMES.includes(C.trim);
-    modal(`<h3>${t ? 'Name der Ausstattungslinie' : 'Einen Automobilnamen erstellen'}</h3><div class="nprev" id="nprev">${esc(fullName(C))}</div><div class="nbody">
-${t ? '' : `<h4>Modell</h4><div class="mrow"><input id="carName" class="nameIn" style="margin:0" maxlength="20" value="${esc(C.name)}"><button class="bs" data-a="diceName">🎲</button></div>`}
-<h4>Motor <small>(vom eingebauten Motor)</small></h4><div class="trimpick" id="nbadge">${B.map((x, i) => `<button class="bd ${C.badge === i ? 'on' : ''}" data-a="badgePick" data-v="${i}">${esc(x)}</button>`).join('')}<button class="bd ${C.badge === -1 ? 'on' : ''}" data-a="badgePick" data-v="-1">Ohne</button></div>
-<h4>Linie</h4><div class="trimpick" id="ntrim">${TRIM_NAMES.map((x, i) => { const v = i ? x : ''; return `<button class="bd ${C.trim === v ? 'on' : ''}" data-a="trimPick" data-v="${esc(v)}">${esc(i ? x : 'Ohne')}</button>`; }).join('')}</div>
-<input id="trimName" class="nameIn" style="margin:8px 0 0" maxlength="16" placeholder="Eigener Name …" value="${esc(own ? C.trim : '')}"></div>
-<div class="btns"><button class="bd" data-a="closeModal">Zurück</button><button class="bp" data-a="nameOk">✓ Fortfahren</button></div>`);
+    if (C.ver == null) { if (t) C.ver = ''; else { const [n, v] = splitVer(C.name); C.name = n; C.ver = v || 'I'; } }
+    const B = engBadges(carEng(C)), chip = (a, v, l) => `<button class="bd" data-a="${a}" data-v="${esc(v)}">${esc(l)}</button>`;
+    const inp = (id, v, ph, max) => `<input id="${id}" class="nameIn" maxlength="${max}" placeholder="${ph}" value="${esc(v)}" autocomplete="off">`;
+    modal(`<h3>${t ? 'Name der Ausstattungslinie' : 'Name des Autos'}</h3><div class="nprev" id="nprev"></div><div class="nbody">
+${t ? '' : `<h4>Modellname</h4><div class="mrow">${inp('carName', C.name, 'Modellname', 20)}<button class="bs" data-a="diceName" title="Zufälliger Name">🎲</button></div>
+<h4>Versionscode</h4><div class="trimpick n5" id="nver">${VER_CODES.map(v => chip('verPick', v, v || 'Ohne')).join('')}</div>${inp('verName', VER_CODES.includes(C.ver) ? '' : C.ver, 'Eigener Code, z. B. 5 oder R12', 8)}`}
+<h4>Motor</h4><div class="trimpick n4" id="nbadge">${B.length ? B.map((x, i) => chip('badgePick', i, x)).join('') : chip('badgePick', 0, 'Automatisch')}${chip('badgePick', -1, 'Ohne')}</div>${inp('engTxt', C.badge === -2 ? C.badgeTxt : '', 'Eigener Text, z. B. 18i', 10)}
+${B.length ? '' : '<div class="hint">Noch kein Motor eingebaut – „Automatisch“ setzt später z. B. „1.8L“ ein.</div>'}
+<h4>Linie</h4><div class="trimpick" id="ntrim">${TRIM_NAMES.map((x, i) => chip('trimPick', i ? x : '', i ? x : 'Ohne')).join('')}</div>${inp('trimName', TRIM_NAMES.includes(C.trim) ? '' : C.trim, 'Eigene Linie', 16)}</div>
+<div class="btns"><button class="bd" data-a="nameBack">Zurück</button><button class="bp" data-a="nameOk">✓ ${UI.nameEdit ? 'Übernehmen' : 'Fortfahren'}</button></div>`);
+    A.nameUpd();
   },
   nameUpd() {
     const C = D().C, n = $('#carName'); if (n) C.name = n.value.trim();
     $('#nprev').textContent = fullName(C) || '…';
-    document.querySelectorAll('#nbadge button').forEach(b => b.classList.toggle('on', +b.dataset.v === C.badge));
-    document.querySelectorAll('#ntrim button').forEach(b => b.classList.toggle('on', b.dataset.v === C.trim));
+    const mark = (id, v) => document.querySelectorAll(id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+    mark('#nver', C.ver); mark('#nbadge', C.badge); mark('#ntrim', C.trim);
   },
-  badgePick(el) { D().C.badge = +el.dataset.v; A.nameUpd(); },
+  verPick(el) { D().C.ver = el.dataset.v; $('#verName').value = ''; A.nameUpd(); },
+  badgePick(el) { D().C.badge = +el.dataset.v; $('#engTxt').value = ''; A.nameUpd(); },
   trimPick(el) { D().C.trim = el.dataset.v; $('#trimName').value = ''; A.nameUpd(); },
   diceName() { $('#carName').value = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)]; A.nameUpd(); },
+  nameBack() { modal(''); render(); },
   nameOk() {
-    const C = D().C; A.nameUpd(); if (!C.name) { toast('Bitte einen Namen eingeben'); return; }
+    const C = D().C; A.nameUpd(); if (!C.name) { toast('Bitte einen Modellnamen eingeben'); return; }
     if (C.badge !== -1) C.name = stripDisp(C.name, carEng(C));
+    if (UI.nameEdit) { modal(''); render(); return; }
     const full = fullName(C);
-    if (C.trimOf && S.models.some(m => famOf(m) === C.trimOf && m.name === full)) { toast(`„${full}“ gibt es schon – anderen Motor oder andere Linie wählen`); return; }
+    if (S.models.some(m => m.name === full)) { toast(`„${full}“ gibt es schon – bitte einen Teil des Namens ändern`); return; }
     C.year = S.y; modal(''); const h = HQS.find(x => x.id === S.firm.hq); if (!C.regions.length) C.regions = [h.reg]; UI.sel = null; UI.scr = 'regions'; render();
   },
   regOpen(el) { UI.sel = el.dataset.v; render(); },
@@ -549,7 +567,7 @@ ${t ? '' : `<h4>Modell</h4><div class="mrow"><input id="carName" class="nameIn" 
     const eng = S.engines.find(x => x.id === C.engine);
     const Rs = Object.assign({}, R); delete Rs.eng; Rs.cyl = R.eng ? R.eng.cyl : 0;
     const fam = C.trimOf ? S.models.find(x => famOf(x) === C.trimOf) : null;
-    const m = {id:uid(), name:fullName(C), base:C.name, eng:engBadge(eng.d, C.badge), trim:C.trim || '', fam:C.trimOf || null, C:JSON.parse(JSON.stringify(C)), Ed:JSON.parse(JSON.stringify(eng.d)), R:Rs, cls:C.cls.slice(), regions:C.regions.slice(), price:C.price, cost:R.cost,
+    const m = {id:uid(), name:fullName(C), base:modelName(C), eng:engBadge(eng.d, C.badge, C.badgeTxt), trim:C.trim || '', fam:C.trimOf || null, C:JSON.parse(JSON.stringify(C)), Ed:JSON.parse(JSON.stringify(eng.d)), R:Rs, cls:C.cls.slice(), regions:C.regions.slice(), price:C.price, cost:R.cost,
       year:fam ? fam.year : S.y, mon:fam ? fam.mon : S.m, order:d.units, batch:d.units, made:0, stock:0, sold:0, soldMonth:0, auto:d.auto, hype:d.pres ? .25 : .08, status:'sale'};
     if (!m.fam) m.fam = m.id;
     S.models.push(m); if (!fam) S.created++; S.draft = null;
@@ -612,7 +630,7 @@ ${t ? '' : `<h4>Modell</h4><div class="mrow"><input id="carName" class="nameIn" 
   reprice(el) { const m = S.models.find(x => x.id === +el.dataset.v); UI.priceModel = m.id; S.draft = {mode:'car', C:Object.assign(JSON.parse(JSON.stringify(m.C)), {price:m.price}), step:0, page:0}; UI.scr = 'price'; render(); },
   addTrim(el) {
     const fid = +el.dataset.v, list = S.models.filter(m => famOf(m) === fid), src = list.filter(m => m.status !== 'stopped').pop() || list.pop();
-    const C = JSON.parse(JSON.stringify(src.C)); C.trimOf = fid; C.trim = ''; C.price = 0; C.name = src.base || src.name; C.badge = src.C.badge === -1 && !src.eng ? 0 : src.C.badge || 0;
+    const C = JSON.parse(JSON.stringify(src.C)); C.trimOf = fid; C.trim = ''; C.price = 0; C.name = src.base || src.name; C.ver = ''; C.badge = Math.max(0, src.C.badge || 0); C.badgeTxt = '';
     if (!S.engines.find(e => e.id === C.engine)) C.engine = null;
     startDraft(C);
     say(`Neue Ausstattungslinie für „${esc(C.name)}“: Karosserie und Design bleiben gleich, die Produktionsausstattung kostet nur ein Viertel. Ändern Sie Motor, Getriebe, Fahrwerk, Ausstattung und Zielgruppe – Kunden wählen später die Linie, die am besten zu ihnen passt.`);
@@ -620,8 +638,8 @@ ${t ? '' : `<h4>Modell</h4><div class="mrow"><input id="carName" class="nameIn" 
   newVersion(el) {
     const m = S.models.find(x => x.id === +el.dataset.v), C = JSON.parse(JSON.stringify(m.C));
     delete C.trimOf; C.trim = '';
-    const RN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], bn = m.base || m.name, rm = bn.match(/^(.*) ([IVX]+)$/), ri = rm ? RN.indexOf(rm[2]) : -1;
-    C.year = S.y; C.price = 0; C.name = ri >= 0 ? rm[1] + ' ' + (RN[ri + 1] || 'XI') : bn + ' II';;
+    const [bn, bv] = m.C.ver ? [m.C.name, m.C.ver] : splitVer(m.base || m.name);
+    C.year = S.y; C.price = 0; C.name = bn; C.ver = nextVer(bv); if (C.badge === -2) { C.badge = 0; C.badgeTxt = ''; }
     if (!S.engines.find(e => e.id === C.engine)) C.engine = null;
     if (BODIES.find(b => b.id === C.body).y > S.y) C.body = 'limo';
     startDraft(C);
@@ -654,6 +672,8 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'fname') { S.firm.name = el.value; return; }
   if (el.id === 'carName') { A.nameUpd(); return; }
+  if (el.id === 'verName') { D().C.ver = el.value.trim(); A.nameUpd(); return; }
+  if (el.id === 'engTxt') { const C = D().C; C.badgeTxt = el.value.trim(); C.badge = C.badgeTxt ? -2 : 0; A.nameUpd(); return; }
   if (el.id === 'trimName') { D().C.trim = el.value.trim(); A.nameUpd(); return; }
   if (el.id === 'engName') { D().E.name = el.value; return; }
   const p = el.dataset.r; if (!p) return;

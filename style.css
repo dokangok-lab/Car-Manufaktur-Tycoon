@@ -563,3 +563,10 @@ input,textarea,select{font-size:16px}
 .trimpick button.on{background:var(--blue);border-color:#6fb0ff;color:#fff}
 .tbar .ii{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#ffffff22;font:italic 10px Georgia,serif;text-decoration:none;margin-left:3px;opacity:.7}
 @media (max-width:600px){.trimpick button{font-size:12px;letter-spacing:0;padding:0 3px}}
+
+/* v0.12.2 – Name aus vier Bausteinen */
+.nbody .nameIn{margin:6px 0 0;font-size:16px}.nbody .mrow .nameIn{margin:0}
+.trimpick.n5 button{flex:1 1 17%}.trimpick.n4 button{flex:1 1 20%}
+.ncard{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;color:inherit;font:inherit;text-transform:none;letter-spacing:0;border-color:#e8a92566;cursor:pointer}
+.ncard span{min-width:0}.ncard small{display:block;color:var(--dim);font-size:12px}.ncard b{display:block;font-size:18px;color:var(--gold);overflow-wrap:anywhere}.ncard em{font-style:normal;font-size:13px;color:#9cc4ff;white-space:nowrap}
+@media (max-width:360px){.trimpick button{font-size:11px;padding:0 1px}}

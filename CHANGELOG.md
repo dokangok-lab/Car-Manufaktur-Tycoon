@@ -1,4 +1,8 @@
 # Changelog
+## 0.12.2 – 22.12.2026 – Autoname aus vier Bausteinen
+- Modellname, Versionscode (`C.ver`), Motor (`C.badge`/`C.badgeTxt`), Linie: Auswahl oder freie Eingabe, ab dem Karosserie-Schritt (`nameCard`)
+- `nextVer()` zählt Versionscodes bei neuer Generation weiter
+
 ## 0.12.1 – 22.12.2026 – Motor im Liniennamen
 - Name = Modell + Motorkürzel (automatisch, `C.badge`) + Linie (optional); `fixNames()` stellt alte Spielstände um
 - Neue Generation zählt „I“ richtig weiter (I → II) und benennt das alte Modell nicht mehr um

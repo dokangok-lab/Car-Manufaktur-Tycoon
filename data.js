@@ -1,7 +1,13 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.12.1';
+const APP_VERSION = '0.12.2';
 const CHANGELOG = [
+  {v:'0.12.2', d:'22.12.2026', t:'Autoname aus vier Bausteinen', items:[
+    'Name = Modellname + Versionscode + Motor + Linie, z. B. „Rüzgar“ + „I“ + „1.8L“ + „Comfort“',
+    'Jeder Baustein lässt sich antippen oder selbst eintragen (z. B. Versionscode „R12“, Motor „18i“)',
+    'Der Name lässt sich schon beim ersten Schritt festlegen und vor dem Verkauf jederzeit ändern',
+    'Neue Generation zählt den Versionscode weiter: I → II, 3 → 4, R12 → R13'
+  ]},
   {v:'0.12.1', d:'22.12.2026', t:'Motor gehört zum Namen der Linie', items:[
     'Der Name besteht jetzt aus Modell + Motor + Linie, z. B. „Rüzgar I“ + „1.8L“ + „Comfort“',
     'Das Motorkürzel kommt automatisch vom eingebauten Motor; Schreibweise wählbar (1.8L, 1.8, PS oder ohne)',

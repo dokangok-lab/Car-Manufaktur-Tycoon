@@ -370,7 +370,10 @@ function viewHTML() {
 }
 
 /* rechte Spalte */
-function optsHTML() {
+/* Namenskarte: Name von Anfang an festlegen und jederzeit ändern */
+function nameCard() { const C = D().C; return `<button class="card ncard" data-a="nameEdit"><span><small>Name des Autos</small><b>${C.name ? esc(fullName(C)) : 'Jetzt benennen'}</b></span><em>✎ Ändern</em></button>`; }
+function optsHTML() { const d = D(), id = stepNow().id; return (d.mode === 'car' && (id === 'body' || id === 'final' || (id === 'cls' && d.C.trimOf)) ? nameCard() : '') + optsInner(); }
+function optsInner() {
   const d = D(), st = stepNow(), C = d.C;
   if (st.id === 'body') {
     const b = bodyOf(C), g = genOf(C), gens = BODY_GENS[C.body];
