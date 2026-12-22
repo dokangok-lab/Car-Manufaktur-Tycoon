@@ -1,7 +1,12 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.8.1';
 const CHANGELOG = [
+  {v:'0.8.1', d:'22.12.2026', t:'Ton-Fix für iPhone und iPad', items:[
+    'Motorklang ist jetzt auch hörbar, wenn das iPhone auf lautlos steht',
+    'Klangmodul wird nicht mehr nachgeladen, sondern startet direkt – funktioniert auch in der Vorschau',
+    'Neuer Knopf „Ton testen“ in den Einstellungen'
+  ]},
   {v:'0.8.0', d:'21.12.2026', t:'Realistischer Motorklang', items:[
     'Neuer Motorklang, der aus dem Motor berechnet wird statt einem Piepton: jeder Zylinder zündet einzeln in seiner Zündfolge',
     'Abgasstöße laufen durch Krümmer, Sammler, Auspuffrohr und Schalldämpfer – Krümmer, Auspuff, Kat und Turbo verändern den Klang',

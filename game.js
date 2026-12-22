@@ -519,11 +519,12 @@ const A = {
   help() { modal(`<h3>So wird gespielt</h3><p>1. Firma gründen. 2. Auto bauen: Karosserie, Klasse, Sicherheit, Motor (eigene Motoren konstruieren!), Fahrwerk, Aussehen. 3. Regionen wählen, Preis festlegen, produzieren. 4. Im Büro läuft die Zeit: Verkäufe bringen Geld und Fans. Forschen Sie neue Technik, bauen Sie die Fabrik aus und bringen Sie neue Modelle, wenn die alten veralten.</p><p><b>Tipp:</b> Die Marktbewertung im Abschluss zeigt, wie gut Ihr Auto gegen die Konkurrenz ist. Abgasnormen beachten – ein Katalysator wird später Pflicht.</p><div class="btns"><button class="bp" data-a="closeModal">Los geht's</button></div>`); },
   settings() {
     const tmp = S || freshState(); if (!S) S = tmp;
-    modal(`<h3>Einstellungen</h3><div class="row"><span class="grow">Ton</span><button class="${S.opt.mute ? 'bd' : 'bp'}" style="min-height:36px" data-a="mute">${S.opt.mute ? 'Aus' : 'An'}</button></div>
+    modal(`<h3>Einstellungen</h3><div class="row"><span class="grow">Ton</span><button class="${S.opt.mute ? 'bd' : 'bp'}" style="min-height:36px" data-a="mute">${S.opt.mute ? 'Aus' : 'An'}</button></div><div class="row"><span class="grow">Ton prüfen</span><button class="bs" style="min-height:36px" data-a="soundTest">🔊 Ton testen</button></div>
 <div class="row"><span class="grow">Spielstand kopieren (Sicherung)</span><button class="bd" style="min-height:36px" data-a="exportSave">Kopieren</button></div>
 <div class="row" style="flex-wrap:wrap"><span class="grow">Spielstand einfügen</span><textarea id="imp" rows="2" style="width:100%;background:#0b1430;color:#fff;border:1px solid #33456f" placeholder="Sicherung hier einfügen"></textarea><button class="bd" style="min-height:36px" data-a="importSave">Laden</button></div>
 <p style="color:var(--dim)">Version ${APP_VERSION}</p><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
   },
+  soundTest() { actx(); blip(523, .18, .12); setTimeout(() => blip(784, .25, .12), 180); toast(SND.ctx ? 'Audio: ' + SND.ctx.state + (navigator.audioSession ? ' · iOS-Wiedergabemodus' : '') : 'Audio wird von diesem Browser nicht unterstützt'); },
   mute() { S.opt.mute = !S.opt.mute; save(); A.settings(); },
   exportSave() { const r = loadRaw(); if (!r) { toast('Noch kein Spielstand'); return; } navigator.clipboard.writeText(r).then(() => toast('In die Zwischenablage kopiert'), () => toast('Kopieren nicht erlaubt')); },
   importSave() { try { const s = JSON.parse($('#imp').value); if (!s.firm) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); modal(''); A.continue(); } catch (e) { toast('Ungültige Sicherung'); } }

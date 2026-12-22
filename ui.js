@@ -6,7 +6,28 @@ const UI = {scr:'menu', step:0, page:0, msg:null, sel:null, specView:0};
 
 /* ---------- Klang ---------- */
 const SND = {ctx:null, eng:null};
-function actx() { try { if (!SND.ctx) SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx; } catch (e) { return null; } }
+function actx() {
+  try {
+    if (!SND.ctx) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 17+: auch im Lautlos-Modus abspielen
+      SND.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
+    }
+    if (SND.ctx.state !== 'running') SND.ctx.resume();
+    if (!SND.unlocked) {                                     // iOS: stiller Puffer + stilles <audio> schaltet die Wiedergabe frei
+      SND.unlocked = true;
+      const b = SND.ctx.createBuffer(1, 1, 22050), src = SND.ctx.createBufferSource(); src.buffer = b; src.connect(SND.ctx.destination); src.start(0);
+      try {
+        const n = 4410, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+        w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+        const a = new Audio(URL.createObjectURL(new Blob([buf], {type:'audio/wav'}))); a.loop = true; a.setAttribute('playsinline', ''); a.volume = 0.01;
+        const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); SND.keep = a;
+      } catch (e) {}
+    }
+    return SND.ctx;
+  } catch (e) { return null; }
+}
+['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, () => { if (SND.ctx || SND.want) actx(); }, {capture:true, passive:true}));
 function blip(f = 660, d = .05, v = .05) {
   if (S && S.opt && S.opt.mute) return; const c = actx(); if (!c) return;
   const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = v;
@@ -32,24 +53,29 @@ function engAudioInit() {
   conv.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.16;
   out.connect(comp); out.connect(conv); conv.connect(wet); wet.connect(comp); comp.connect(c.destination);
   const viaSP = () => {
-    return new Promise((res, rej) => {
-      const sc = document.createElement('script'); sc.src = 'engine-audio.js';
-      sc.onload = () => { const dsp = new EngineDSP(c.sampleRate), sp = c.createScriptProcessor(1024, 0, 2);
-        sp.onaudioprocess = ev => dsp.process(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), 1024);
-        sp.connect(out); EA.dsp = dsp; EA.node = sp; res(); };
-      sc.onerror = rej; document.head.appendChild(sc);
+    const dsp = new EngineDSP(c.sampleRate), sp = c.createScriptProcessor(1024, 0, 2);
+    sp.onaudioprocess = ev => dsp.process(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), 1024);
+    sp.connect(out); EA.dsp = dsp; EA.node = sp; EA.port = null;
+  };
+  const viaWorklet = () => {
+    const src = Biquad.toString() + '\n' + Pipe.toString() + '\n' + EngineDSP.toString() + `
+registerProcessor('autowerk-engine', class extends AudioWorkletProcessor {
+  constructor() { super(); this.dsp = new EngineDSP(sampleRate); this.port.onmessage = e => { const m = e.data; if (m.cfg) this.dsp.setConfig(m.cfg); if (m.set) this.dsp.set(m.set); }; }
+  process(i, o) { const x = o[0]; this.dsp.process(x[0], x[1] || x[0], x[0].length); return true; }
+});`;
+    const url = URL.createObjectURL(new Blob([src], {type:'application/javascript'}));
+    return c.audioWorklet.addModule(url).then(() => {
+      const n = new AudioWorkletNode(c, 'autowerk-engine', {numberOfInputs:0, outputChannelCount:[2]}); n.connect(out); EA.node = n; EA.port = n.port;
     });
   };
-  EA.ready = (c.audioWorklet ? c.audioWorklet.addModule('engine-audio.js').then(() => {
-    const n = new AudioWorkletNode(c, 'autowerk-engine', {numberOfInputs:0, outputChannelCount:[2]}); n.connect(out); EA.node = n; EA.port = n.port;
-  }).catch(viaSP) : viaSP()).catch(() => { EA.ready = null; });
+  EA.ready = (c.audioWorklet && window.AudioWorkletNode ? viaWorklet().catch(viaSP) : Promise.resolve().then(viaSP)).catch(() => { EA.ready = null; });
   return EA.ready;
 }
 function engAudioSend(m) { if (EA.port) EA.port.postMessage(m); else if (EA.dsp) { if (m.cfg) EA.dsp.setConfig(m.cfg); if (m.set) EA.dsp.set(m.set); } }
 function engineSound(on, E, rpm, thr, cut) {
   if (S && S.opt && S.opt.mute) on = false;
   if (!on && !EA.node) return;
-  const p = engAudioInit(); if (!p) return;
+  SND.want = true; const p = engAudioInit(); if (!p) return;
   p.then(() => {
     if (E) { const cfg = engAudioCfg(E), k = JSON.stringify(cfg); if (k !== EA.key) { EA.key = k; engAudioSend({cfg}); } }
     engAudioSend({set:{on, rpm, thr, cut, vol:0.55}});

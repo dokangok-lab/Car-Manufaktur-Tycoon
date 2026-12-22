@@ -1,4 +1,9 @@
 # Changelog
+## 0.8.1 – 22.12.2026 – Ton-Fix
+- iOS: Wiedergabe trotz Lautlos-Schalter (audioSession „playback“ + stilles Audio-Element), Freischalten beim ersten Tippen
+- Klangmodul als normales Skript geladen, Worklet aus dem Speicher (Blob), sonst ScriptProcessor
+- „Ton testen“ in den Einstellungen
+
 ## 0.8.0 – 21.12.2026 – Realistischer Motorklang
 - Prozeduraler Klang: Zündfolge je Zylinder, Krümmerlaufzeiten, Auspuff als Wellenleiter, Schalldämpfer
 - Klang hängt ab von Zylinderzahl, Bauform (Reihe/V/Boxer, Cross-/Flat-Plane), Krümmer, Auspuff, Kat, Turbo, Ansaugung, Nockenwelle, Kraftstoff
