@@ -17,6 +17,36 @@ function load() { try { const r = loadRaw(); if (!r) return null; const s = JSON
 function news(t, type = '') { S.news.unshift({y:S.y, m:S.m, t, type}); S.news = S.news.slice(0, 80); S.unread++; }
 const uid = () => S.nextId++;
 
+/* ---------- Namen: Modell + Motor + Linie, z. B. „Rüzgar I“ + „1.8L“ + „Comfort“ ---------- */
+/* Motorkürzel wird immer aus dem eingebauten Motor gebildet; C.badge = Schreibweise (0…2) oder -1 = ohne */
+function engBadges(E) {
+  if (!E) return [];
+  const e = calcEngine(E, S), ps = Math.round(e.peakP) + ' PS';
+  if (e.kind === 'ev') return [Math.round(E.evkw) + ' kW', ps, 'Elektro'];
+  const v = e.disp.toFixed(1), t = (E.turbo ? 'T' : '') + ((OPT.fueltype[E.fueltype] || {}).diesel ? 'D' : '') + (E.kind === 'hyb' ? 'H' : '');
+  return [v + 'L', t ? v + t : v, ps];
+}
+const engBadge = (E, b) => b === -1 ? '' : engBadges(E)[b || 0] || '';
+const joinName = (...a) => a.filter(Boolean).join(' ');
+const carEng = C => { const e = S.engines.find(x => x.id === C.engine); return e ? e.d : null; };
+const fullName = C => joinName(C.name, engBadge(carEng(C), C.badge), C.trim);
+const lineName = m => joinName(m.eng, m.trim) || 'Basis';
+/* „Rüzgar I 1.2L“ → „Rüzgar I“, wenn die Zahl am Ende zum Hubraum des Motors passt */
+function stripDisp(name, E) {
+  const x = name.match(/^(.*\S)\s+(\d{1,2}[.,]\d)\s?[A-Za-z]{0,3}$/); if (!x || !E || E.kind === 'ev') return name;
+  return Math.abs(parseFloat(x[2].replace(',', '.')) - calcEngine(E, S).disp) < 0.11 ? x[1] : name;
+}
+/* ältere Spielstände: Hubraum aus dem Modellnamen lösen und jeder Linie ihr eigenes Motorkürzel geben */
+function fixNames() {
+  if (!S || S.namesV) return; S.namesV = 1;
+  const fams = {}; S.models.forEach(m => (fams[famOf(m)] = fams[famOf(m)] || []).push(m));
+  for (const id in fams) {
+    const L = fams[id], old = L[0].base || L[0].name, base = stripDisp(old, L[0].Ed), has = base !== old;
+    L.forEach(m => { m.base = base; m.eng = has ? engBadge(m.Ed, 0) : ''; m.C.badge = has ? 0 : -1; m.C.name = base; m.name = joinName(base, m.eng, m.trim); });
+    const C = S.draft && S.draft.C; if (C && String(C.trimOf) === id) { C.name = base; C.badge = 0; }
+  }
+}
+
 /* ---------- Router ---------- */
 /* Scrollposition behalten, solange man auf derselben Seite / demselben Schritt bleibt */
 function viewKey() { const d = S && S.draft; return UI.scr + '|' + (UI.scr === 'des' && d ? d.mode + ':' + d.step + ':' + (d.page || 0) : '') + '|' + (UI.cat || ''); }
@@ -108,7 +138,7 @@ function pgModels() {
     const allStop = !live.length, sold = f.list.reduce((a, m) => a + m.sold, 0), month = f.list.reduce((a, m) => a + m.soldMonth, 0);
     const trims = f.list.map(m => {
       const prod = m.made < m.order;
-      return `<div class="trim ${m.status === 'stopped' ? 'off' : ''}"><div class="trh"><b>${esc(m.trim || 'Basis')}</b><span class="tag ${m.status === 'stopped' ? 'r' : prod ? 'y' : 'g'}">${m.status === 'stopped' ? 'eingestellt' : prod ? 'in Produktion' : 'im Verkauf'}</span></div>
+      return `<div class="trim ${m.status === 'stopped' ? 'off' : ''}"><div class="trh"><b>${esc(lineName(m))}</b><span class="tag ${m.status === 'stopped' ? 'r' : prod ? 'y' : 'g'}">${m.status === 'stopped' ? 'eingestellt' : prod ? 'in Produktion' : 'im Verkauf'}</span></div>
 <div class="kv"><span>Preis / Kosten</span><b>${money(m.price)} / ${money(m.cost)}</b><span>Leistung · 0-100</span><b>${Math.round(m.R.ps)} PS · ${dec(m.R.acc)} s</b>
 <span>Klasse</span><b>${m.cls.filter(Boolean).map(c => CLASSES.find(x => x.id === c).n).join(', ')}</b><span>Lager · Produziert</span><b>${num(m.stock)} · ${num(m.made)}/${num(m.order)}</b><span>Letzter Monat</span><b>${num(m.soldMonth)}</b></div>
 ${m.status !== 'stopped' ? `<div class="mrow" style="flex-wrap:wrap"><button class="bd" style="flex:1" data-a="reorder" data-v="${m.id}">＋ Nachbauen</button><button class="bd" style="flex:1" data-a="reprice" data-v="${m.id}">Preis</button><button class="${m.auto ? 'bp' : 'bd'}" data-a="modelAuto" data-v="${m.id}" title="Auto-Auswahl: automatisch nachproduzieren">⟳${m.auto ? ' ✓' : ''}</button><button class="bd" data-a="stopModel" data-v="${m.id}" title="Einstellen">✕</button></div>` : ''}</div>`;
@@ -395,7 +425,7 @@ const A = {
     confirmNew = false; modal(''); try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     S = freshState(); S.firm.name = FIRM_NAMES[Math.floor(Math.random() * FIRM_NAMES.length)]; UI.step = 0; go('wiz');
   },
-  continue() { const s = load(); if (!s) return; S = s; UI.msg = null; if (S.draft) { UI.scr = 'des'; UI.sel = 0; render(); } else go('hub'); },
+  continue() { const s = load(); if (!s) return; S = s; fixNames(); UI.msg = null; if (S.draft) { UI.scr = 'des'; UI.sel = 0; render(); } else go('hub'); },
   wizNext() { if (WIZ[UI.step] === 'name') { const v = ($('#fname') || {}).value; if (!v || !v.trim()) { toast('Bitte einen Namen eingeben'); return; } S.firm.name = v.trim(); } UI.step++; render(); blip(); },
   wizBack() { if (UI.step > 0) { UI.step--; render(); } else go('menu'); },
   randName() { S.firm.name = FIRM_NAMES[Math.floor(Math.random() * FIRM_NAMES.length)]; render(); },
@@ -469,20 +499,32 @@ const A = {
   },
   install() { const d = D(), e = S.engines.filter(x => !x.hidden)[UI.sel]; d.C.engine = e.id; d.step++; d.page = 0; UI.msg = null; stepEnter(); render(); blip(700); },
   nameCar() {
-    const C = D().C;
-    if (C.trimOf) {
-      const used = S.models.filter(m => famOf(m) === C.trimOf).map(m => m.trim || 'Basis');
-      const free = TRIM_NAMES.filter(t => !used.includes(t));
-      if (!C.trim) C.trim = free[0] || 'Edition';
-      modal(`<h3>Name der Ausstattungslinie</h3><p style="margin:0 0 8px">${esc(C.name)} …</p><div class="trimpick">${free.map(t => `<button class="bd" data-a="trimPick" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div><input id="carName" class="nameIn" style="margin:8px 0 0" maxlength="16" value="${esc(C.trim)}"><div class="btns"><button class="bd" data-a="closeModal">Zurück</button><button class="bp" data-a="nameOk">✓ Fortfahren</button></div>`);
-      return;
-    }
+    const C = D().C; if (C.badge == null) C.badge = 0; C.trim = C.trim || '';
     if (!C.name) C.name = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)];
-    modal(`<h3>Einen Automobilnamen erstellen</h3><div class="mrow"><input id="carName" class="nameIn" style="margin:0" maxlength="20" value="${esc(C.name)}"><button class="bs" data-a="diceName">🎲</button></div><div class="btns"><button class="bd" data-a="closeModal">Zurück</button><button class="bp" data-a="nameOk">✓ Fortfahren</button></div>`);
+    const E = carEng(C), B = engBadges(E), t = !!C.trimOf, own = C.trim && !TRIM_NAMES.includes(C.trim);
+    modal(`<h3>${t ? 'Name der Ausstattungslinie' : 'Einen Automobilnamen erstellen'}</h3><div class="nprev" id="nprev">${esc(fullName(C))}</div><div class="nbody">
+${t ? '' : `<h4>Modell</h4><div class="mrow"><input id="carName" class="nameIn" style="margin:0" maxlength="20" value="${esc(C.name)}"><button class="bs" data-a="diceName">🎲</button></div>`}
+<h4>Motor <small>(vom eingebauten Motor)</small></h4><div class="trimpick" id="nbadge">${B.map((x, i) => `<button class="bd ${C.badge === i ? 'on' : ''}" data-a="badgePick" data-v="${i}">${esc(x)}</button>`).join('')}<button class="bd ${C.badge === -1 ? 'on' : ''}" data-a="badgePick" data-v="-1">Ohne</button></div>
+<h4>Linie</h4><div class="trimpick" id="ntrim">${TRIM_NAMES.map((x, i) => { const v = i ? x : ''; return `<button class="bd ${C.trim === v ? 'on' : ''}" data-a="trimPick" data-v="${esc(v)}">${esc(i ? x : 'Ohne')}</button>`; }).join('')}</div>
+<input id="trimName" class="nameIn" style="margin:8px 0 0" maxlength="16" placeholder="Eigener Name …" value="${esc(own ? C.trim : '')}"></div>
+<div class="btns"><button class="bd" data-a="closeModal">Zurück</button><button class="bp" data-a="nameOk">✓ Fortfahren</button></div>`);
   },
-  trimPick(el) { $('#carName').value = el.dataset.v; },
-  diceName() { $('#carName').value = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)]; },
-  nameOk() { const v = ($('#carName').value || '').trim(); if (!v) return; if (D().C.trimOf) { if (S.models.some(m => famOf(m) === D().C.trimOf && (m.trim || 'Basis') === v)) { toast('Diese Linie gibt es schon'); return; } D().C.trim = v; } else D().C.name = v; D().C.year = S.y; modal(''); const h = HQS.find(x => x.id === S.firm.hq); if (!D().C.regions.length) D().C.regions = [h.reg]; UI.sel = null; UI.scr = 'regions'; render(); },
+  nameUpd() {
+    const C = D().C, n = $('#carName'); if (n) C.name = n.value.trim();
+    $('#nprev').textContent = fullName(C) || '…';
+    document.querySelectorAll('#nbadge button').forEach(b => b.classList.toggle('on', +b.dataset.v === C.badge));
+    document.querySelectorAll('#ntrim button').forEach(b => b.classList.toggle('on', b.dataset.v === C.trim));
+  },
+  badgePick(el) { D().C.badge = +el.dataset.v; A.nameUpd(); },
+  trimPick(el) { D().C.trim = el.dataset.v; $('#trimName').value = ''; A.nameUpd(); },
+  diceName() { $('#carName').value = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)]; A.nameUpd(); },
+  nameOk() {
+    const C = D().C; A.nameUpd(); if (!C.name) { toast('Bitte einen Namen eingeben'); return; }
+    if (C.badge !== -1) C.name = stripDisp(C.name, carEng(C));
+    const full = fullName(C);
+    if (C.trimOf && S.models.some(m => famOf(m) === C.trimOf && m.name === full)) { toast(`„${full}“ gibt es schon – anderen Motor oder andere Linie wählen`); return; }
+    C.year = S.y; modal(''); const h = HQS.find(x => x.id === S.firm.hq); if (!C.regions.length) C.regions = [h.reg]; UI.sel = null; UI.scr = 'regions'; render();
+  },
   regOpen(el) { UI.sel = el.dataset.v; render(); },
   regClose() { UI.sel = null; render(); },
   regToggle(el) { const r = D().C.regions, v = el.dataset.v, i = r.indexOf(v); if (i >= 0) r.splice(i, 1); else r.push(v); UI.sel = null; render(); },
@@ -507,7 +549,7 @@ const A = {
     const eng = S.engines.find(x => x.id === C.engine);
     const Rs = Object.assign({}, R); delete Rs.eng; Rs.cyl = R.eng ? R.eng.cyl : 0;
     const fam = C.trimOf ? S.models.find(x => famOf(x) === C.trimOf) : null;
-    const m = {id:uid(), name:C.trimOf ? C.name + ' ' + C.trim : C.name, base:C.name, trim:C.trimOf ? C.trim : '', fam:C.trimOf || null, C:JSON.parse(JSON.stringify(C)), Ed:JSON.parse(JSON.stringify(eng.d)), R:Rs, cls:C.cls.slice(), regions:C.regions.slice(), price:C.price, cost:R.cost,
+    const m = {id:uid(), name:fullName(C), base:C.name, eng:engBadge(eng.d, C.badge), trim:C.trim || '', fam:C.trimOf || null, C:JSON.parse(JSON.stringify(C)), Ed:JSON.parse(JSON.stringify(eng.d)), R:Rs, cls:C.cls.slice(), regions:C.regions.slice(), price:C.price, cost:R.cost,
       year:fam ? fam.year : S.y, mon:fam ? fam.mon : S.m, order:d.units, batch:d.units, made:0, stock:0, sold:0, soldMonth:0, auto:d.auto, hype:d.pres ? .25 : .08, status:'sale'};
     if (!m.fam) m.fam = m.id;
     S.models.push(m); if (!fam) S.created++; S.draft = null;
@@ -570,15 +612,16 @@ const A = {
   reprice(el) { const m = S.models.find(x => x.id === +el.dataset.v); UI.priceModel = m.id; S.draft = {mode:'car', C:Object.assign(JSON.parse(JSON.stringify(m.C)), {price:m.price}), step:0, page:0}; UI.scr = 'price'; render(); },
   addTrim(el) {
     const fid = +el.dataset.v, list = S.models.filter(m => famOf(m) === fid), src = list.filter(m => m.status !== 'stopped').pop() || list.pop();
-    const C = JSON.parse(JSON.stringify(src.C)); C.trimOf = fid; C.trim = ''; C.price = 0; C.name = src.base || src.name;
+    const C = JSON.parse(JSON.stringify(src.C)); C.trimOf = fid; C.trim = ''; C.price = 0; C.name = src.base || src.name; C.badge = src.C.badge === -1 && !src.eng ? 0 : src.C.badge || 0;
     if (!S.engines.find(e => e.id === C.engine)) C.engine = null;
     startDraft(C);
     say(`Neue Ausstattungslinie für „${esc(C.name)}“: Karosserie und Design bleiben gleich, die Produktionsausstattung kostet nur ein Viertel. Ändern Sie Motor, Getriebe, Fahrwerk, Ausstattung und Zielgruppe – Kunden wählen später die Linie, die am besten zu ihnen passt.`);
   },
   newVersion(el) {
     const m = S.models.find(x => x.id === +el.dataset.v), C = JSON.parse(JSON.stringify(m.C));
-    delete C.trimOf; C.trim = ''; m.name = m.base || m.name;
-    C.year = S.y; C.price = 0; C.name = m.name.replace(/ (II|III|IV|V|VI)$/, '') + ' ' + (['II', 'III', 'IV', 'V', 'VI'][(m.name.match(/ (II|III|IV|V|VI)$/) ? ['II', 'III', 'IV', 'V'].indexOf(m.name.match(/ (II|III|IV|V|VI)$/)[1]) + 1 : 0)] || 'II');
+    delete C.trimOf; C.trim = '';
+    const RN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], bn = m.base || m.name, rm = bn.match(/^(.*) ([IVX]+)$/), ri = rm ? RN.indexOf(rm[2]) : -1;
+    C.year = S.y; C.price = 0; C.name = ri >= 0 ? rm[1] + ' ' + (RN[ri + 1] || 'XI') : bn + ' II';;
     if (!S.engines.find(e => e.id === C.engine)) C.engine = null;
     if (BODIES.find(b => b.id === C.body).y > S.y) C.body = 'limo';
     startDraft(C);
@@ -610,6 +653,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'fname') { S.firm.name = el.value; return; }
+  if (el.id === 'carName') { A.nameUpd(); return; }
+  if (el.id === 'trimName') { D().C.trim = el.value.trim(); A.nameUpd(); return; }
   if (el.id === 'engName') { D().E.name = el.value; return; }
   const p = el.dataset.r; if (!p) return;
   const v = +el.value, parts = p.split('.');
@@ -638,6 +683,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id
   const start = data => {
     S = (data && data.s) ? Object.assign(freshState(), data.s) : (load() || freshState());
     if (data && data.ui) Object.assign(UI, data.ui); else UI.scr = 'menu';
+    try { fixNames(); } catch (e) {}
     try { render(); } catch (e) { UI.scr = 'menu'; render(); }
   };
   if (hot) { hot.snapshot(() => ({s:S, ui:{scr:UI.scr, step:UI.step, sel:UI.sel}})); hot.ready ? hot.ready(start) : start(hot.data); }

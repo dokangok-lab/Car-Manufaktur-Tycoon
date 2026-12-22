@@ -528,7 +528,7 @@ function scrProduction() {
   const busy = S.models.filter(m => m.order > m.made).length;
   const days = Math.ceil(d.units / (capPerDay() / (busy + 1)));
   return `<div class="scr">${hud('Preis', 'Produktion', 'prodBack')}<div class="hub prodgrid">
-<div class="prodcar"><h1>${esc(C.name)}</h1>
+<div class="prodcar"><h1>${esc(fullName(C))}</h1>
 <div style="width:100%;max-width:640px">${carSVG(C, {wheels:1})}</div><div style="width:100%;max-width:640px;height:26px;border-radius:13px;background:repeating-linear-gradient(90deg,#9aa1ab 0 30px,#5b616b 30px 34px);margin-top:-30px"></div>
 <button class="bp go" data-a="startProd">⚙ Erstellung starten</button></div>
 <div class="side"><div class="box" style="display:flex;gap:10px;align-items:flex-start"><div style="width:70px;flex:none">${advisorSVG()}</div><div><b>Max Berger</b><p style="margin:4px 0 0;color:#dfe6f5;font-size:14px">Boss! Sie können die Stückzahl selbst festlegen oder mir vertrauen: Mit „Auto-Auswahl“ produziere ich automatisch nach, sobald das Lager leer wird.</p></div></div>

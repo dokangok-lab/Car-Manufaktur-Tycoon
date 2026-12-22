@@ -553,3 +553,13 @@ input,textarea,select{font-size:16px}
 .spnote{grid-column:1/-1;font-size:13px;color:var(--dim);text-align:center;padding:2px 4px 4px}.spnote b{color:var(--gold)}
 @media (max-width:600px){.sp .ii{margin-left:2px}}
 @media (max-width:600px){.sp{padding:6px;gap:4px}.sp i{width:15px;flex:none}.sp .ii{width:13px;height:13px;font-size:9px}.sp b em{font-size:11px}.sp b em.at{font-size:10px}.sp span{font-size:12px}}
+
+/* v0.12.1 – Name aus Modell + Motor + Linie */
+.nprev{font-size:22px;font-weight:600;text-align:center;background:#ffffff10;border-radius:8px;padding:10px;color:var(--gold);overflow-wrap:anywhere}
+.nbody{max-height:min(54vh,520px);overflow-y:auto}.nbody h4{margin:12px 0 5px;font-size:13px;text-transform:uppercase;color:var(--dim)}.nbody h4 small{text-transform:none;font-weight:400}
+.nbody .nameIn{font-size:18px;padding:8px 12px}
+.trimpick button{flex:1 1 28%;min-width:0;padding:0 6px;font-size:14px;white-space:nowrap}
+#nbadge button{flex-basis:20%}
+.trimpick button.on{background:var(--blue);border-color:#6fb0ff;color:#fff}
+.tbar .ii{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#ffffff22;font:italic 10px Georgia,serif;text-decoration:none;margin-left:3px;opacity:.7}
+@media (max-width:600px){.trimpick button{font-size:12px;letter-spacing:0;padding:0 3px}}

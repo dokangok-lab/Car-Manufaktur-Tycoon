@@ -1,7 +1,13 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '0.12.1';
 const CHANGELOG = [
+  {v:'0.12.1', d:'22.12.2026', t:'Motor gehört zum Namen der Linie', items:[
+    'Der Name besteht jetzt aus Modell + Motor + Linie, z. B. „Rüzgar I“ + „1.8L“ + „Comfort“',
+    'Das Motorkürzel kommt automatisch vom eingebauten Motor; Schreibweise wählbar (1.8L, 1.8, PS oder ohne)',
+    'Die Linie ist freiwillig: „1.2L“ und „1.8L“ allein reichen als zwei Varianten',
+    'Vorhandene Modelle mit Hubraum im Namen werden automatisch umgestellt'
+  ]},
   {v:'0.12.0', d:'22.12.2026', t:'Wissenswertes, Scroll- und Zoom-Fix', items:[
     'Neuer Forschungsbereich „Wissenswertes“ mit 15 Themen (z. B. Kraftstoff & Gemisch, Fahrwerk & Bremsen, Marktforschung)',
     'Info-Fenster: Die Erklärung ist immer sichtbar, die genauen Auswirkungen (▲/▼ mit Zahlen) erst nach der passenden Wissens-Forschung',

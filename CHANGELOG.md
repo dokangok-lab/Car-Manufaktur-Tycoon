@@ -1,4 +1,8 @@
 # Changelog
+## 0.12.1 – 22.12.2026 – Motor im Liniennamen
+- Name = Modell + Motorkürzel (automatisch, `C.badge`) + Linie (optional); `fixNames()` stellt alte Spielstände um
+- Neue Generation zählt „I“ richtig weiter (I → II) und benennt das alte Modell nicht mehr um
+
 ## 0.12.0 – 22.12.2026 – Wissenswertes, Scroll, Zoom
 - `KNOW` (15 Wissens-Techs, Kategorie „Wissenswertes“), Info-Fenster zeigen Auswirkungen erst nach Erforschung; `w_market` schaltet Marktbewertungs-Chips frei
 - `render()` behält Scrollpositionen (`scrollSnap`/`scrollRestore`), solange Bildschirm/Schritt gleich bleiben
