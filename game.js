@@ -656,7 +656,7 @@ ${B.length ? '' : '<div class="hint">Noch kein Motor eingebaut – „Automatisc
 <div class="row" style="flex-wrap:wrap"><span class="grow">Spielstand einfügen</span><textarea id="imp" rows="2" style="width:100%;background:#0b1430;color:#fff;border:1px solid #33456f" placeholder="Sicherung hier einfügen"></textarea><button class="bd" style="min-height:36px" data-a="importSave">Laden</button></div>
 <p style="color:var(--dim)">Version ${APP_VERSION}</p><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
   },
-  soundTest() { actx(); blip(523, .18, .12); setTimeout(() => blip(784, .25, .12), 180); toast(SND.ctx ? 'Audio: ' + SND.ctx.state + (navigator.audioSession ? ' · iOS-Wiedergabemodus' : '') : 'Audio wird von diesem Browser nicht unterstützt'); },
+  soundTest() { actx(); blip(523, .18, .12); setTimeout(() => blip(784, .25, .12), 180); toast(SND.ctx ? 'Audio: ' + SND.ctx.state + (navigator.audioSession ? ' · Spielton (folgt dem Lautlos-Schalter)' : '') : 'Audio wird von diesem Browser nicht unterstützt'); },
   mute() { S.opt.mute = !S.opt.mute; save(); A.settings(); },
   exportSave() { const r = loadRaw(); if (!r) { toast('Noch kein Spielstand'); return; } navigator.clipboard.writeText(r).then(() => toast('In die Zwischenablage kopiert'), () => toast('Kopieren nicht erlaubt')); },
   importSave() { try { const s = JSON.parse($('#imp').value); if (!s.firm) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); modal(''); A.continue(); } catch (e) { toast('Ungültige Sicherung'); } }
@@ -696,6 +696,49 @@ document.addEventListener('input', e => {
   refreshParts();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fname') A.wizNext(); if (e.key === 'Enter' && e.target.id === 'carName') A.nameOk(); });
+
+/* ---------- Preisregler: eigene Zeigersteuerung, damit Griff und Leiste überall greifen ---------- */
+(() => {
+  let g = null, rep = 0;
+  const put = v => { const r = $('#priceR'); if (!r) return; const o = r.value; r.value = v; if (r.value !== o) r.dispatchEvent(new Event('input', {bubbles:true})); };
+  const stepBy = d => { const r = $('#priceR'); if (r) put(+r.value + d * Math.max(10, Math.pow(10, Math.floor(Math.log10(+r.max / 7)) - 1) / 2)); };
+  const end = () => { clearTimeout(rep); if (g && g.k) g.k.style.setProperty('--dx', '0px'); g = null; };
+  document.addEventListener('pointerdown', e => {
+    if (UI.scr !== 'price' || !e.target.closest) return;
+    const b = e.target.closest('[data-pstep]'), t = e.target.closest('#ptrack'), k = e.target.closest('#pknob'), r = $('#priceR'); if (!r || !(b || t || k)) return;
+    e.preventDefault();
+    if (b) { const d = +b.dataset.pstep; stepBy(d); let ms = 380; const go = () => { stepBy(d); ms = Math.max(35, ms * .8); rep = setTimeout(go, ms); }; rep = setTimeout(go, ms); g = {}; return; }
+    const w = (t || $('#ptrack')).getBoundingClientRect(); g = {id:e.pointerId, x:e.clientX, v:+r.value, w, k, t};
+    if (t) put(+r.min + (r.max - r.min) * clamp((e.clientX - w.left - 13) / (w.width - 26), 0, 1));
+  });
+  document.addEventListener('pointermove', e => {
+    if (!g || g.id !== e.pointerId) return; const r = $('#priceR'); if (!r) return end();
+    if (g.t) put(+r.min + (r.max - r.min) * clamp((e.clientX - g.w.left - 13) / (g.w.width - 26), 0, 1));
+    else { const dx = e.clientX - g.x; put(g.v + dx / g.w.width * (r.max - r.min)); g.k.style.setProperty('--dx', clamp(dx, -70, 70) + 'px'); }
+  });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, end));
+})();
+/* ---------- iOS: keine Text-Lupe bei Doppeltippen/Halten, schnelles Tippen bleibt möglich ---------- */
+(() => {
+  const free = t => t.closest('input,textarea,select'), hold = t => t.closest('#pedal,#pknob,#ptrack,[data-pstep],.v3d canvas');
+  let last = null, cur = null;
+  document.addEventListener('touchstart', e => {
+    const t = e.target, p = e.touches[0]; if (!t.closest || !p) return;
+    if (hold(t)) { e.preventDefault(); cur = null; return; }
+    if (free(t) || e.touches.length > 1) { cur = null; return; }
+    const dbl = last && Date.now() - last.t < 400 && Math.hypot(p.clientX - last.x, p.clientY - last.y) < 40;
+    cur = {x:p.clientX, y:p.clientY, dbl, el:t, moved:false};
+    if (dbl && e.cancelable) e.preventDefault();
+  }, {passive:false, capture:true});
+  document.addEventListener('touchmove', e => { const p = e.touches[0]; if (cur && p && Math.hypot(p.clientX - cur.x, p.clientY - cur.y) > 10) cur.moved = true; }, {passive:true, capture:true});
+  document.addEventListener('touchend', () => {
+    const c = cur; cur = null; if (!c || c.moved) { last = null; return; }
+    last = {t:Date.now(), x:c.x, y:c.y};
+    if (c.dbl) { const el = document.contains(c.el) ? c.el : document.elementFromPoint(c.x, c.y); if (el) el.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true, clientX:c.x, clientY:c.y})); }
+  }, {capture:true});
+  document.addEventListener('touchcancel', () => { cur = last = null; });
+  ['selectstart', 'contextmenu'].forEach(n => document.addEventListener(n, e => { const t = e.target.nodeType === 3 ? e.target.parentElement : e.target; if (t && t.closest && !free(t)) e.preventDefault(); }));
+})();
 
 /* ---------- Start ---------- */
 (function boot() {

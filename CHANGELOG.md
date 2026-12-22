@@ -1,4 +1,9 @@
 # Changelog
+## 0.12.3 – 22.12.2026 – Preisregler, Lupe, Spielton
+- Preis: eigene Zeigersteuerung (`#pknob`, `#ptrack`, `data-pstep`)
+- Kein stilles `<audio>` mehr, `audioSession.type = ambient`; im Hintergrund wird der Ton angehalten
+- Zweites schnelles Tippen: `touchstart` unterbunden (keine Lupe), Klick wird ersetzt
+
 ## 0.12.2 – 22.12.2026 – Autoname aus vier Bausteinen
 - Modellname, Versionscode (`C.ver`), Motor (`C.badge`/`C.badgeTxt`), Linie: Auswahl oder freie Eingabe, ab dem Karosserie-Schritt (`nameCard`)
 - `nextVer()` zählt Versionscodes bei neuer Generation weiter

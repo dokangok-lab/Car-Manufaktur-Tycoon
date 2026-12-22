@@ -1,7 +1,14 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.12.2';
+const APP_VERSION = '0.12.3';
 const CHANGELOG = [
+  {v:'0.12.3', d:'22.12.2026', t:'Preisregler, Lupe und Spielton', items:[
+    'Verkaufspreis im Querformat einstellbar: Griff in der Mitte ziehen, sichtbare Reglerleiste oder − / ＋ (gedrückt halten = schneller)',
+    'Marktpreis als gelber Strich auf der Reglerleiste (mit Verkaufsabteilung)',
+    'Keine Text-Lupe und keine Textauswahl mehr bei Doppeltippen und Halten, zum Beispiel auf dem Gaspedal',
+    'Motorsound gehört nur zum Spiel: keine Anzeige im Musikplayer, eigene Musik läuft weiter, im Hintergrund ist Stille',
+    'Prüfstand im Querformat: Gaspedal vollständig sichtbar'
+  ]},
   {v:'0.12.2', d:'22.12.2026', t:'Autoname aus vier Bausteinen', items:[
     'Name = Modellname + Versionscode + Motor + Linie, z. B. „Rüzgar“ + „I“ + „1.8L“ + „Comfort“',
     'Jeder Baustein lässt sich antippen oder selbst eintragen (z. B. Versionscode „R12“, Motor „18i“)',

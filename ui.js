@@ -9,25 +9,25 @@ const SND = {ctx:null, eng:null};
 function actx() {
   try {
     if (!SND.ctx) {
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 17+: auch im Lautlos-Modus abspielen
+/* Spielton, keine Medienwiedergabe: erscheint nicht im Musikplayer / in der Dynamic Island, unterbricht keine Musik und folgt dem Lautlos-Schalter */
+      try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
       SND.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
     }
-    if (SND.ctx.state !== 'running') SND.ctx.resume();
-    if (!SND.unlocked) {                                     // iOS: stiller Puffer + stilles <audio> schaltet die Wiedergabe frei
+    if (SND.ctx.state !== 'running' && !document.hidden) SND.ctx.resume();
+    if (!SND.unlocked) {                                     // iOS: ein stiller Puffer beim ersten Tippen schaltet WebAudio frei
       SND.unlocked = true;
       const b = SND.ctx.createBuffer(1, 1, 22050), src = SND.ctx.createBufferSource(); src.buffer = b; src.connect(SND.ctx.destination); src.start(0);
-      try {
-        const n = 4410, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
-        w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-        v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-        const a = new Audio(URL.createObjectURL(new Blob([buf], {type:'audio/wav'}))); a.loop = true; a.setAttribute('playsinline', ''); a.volume = 0.01;
-        const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); SND.keep = a;
-      } catch (e) {}
     }
     return SND.ctx;
   } catch (e) { return null; }
 }
 ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, () => { if (SND.ctx || SND.want) actx(); }, {capture:true, passive:true}));
+/* App im Hintergrund: Motor aus und Ton komplett anhalten */
+document.addEventListener('visibilitychange', () => {
+  if (!SND.ctx) return;
+  if (document.hidden) { if (typeof rev !== 'undefined' && rev.run) A.ignition(); setTimeout(() => { if (document.hidden) SND.ctx.suspend(); }, 150); }
+  else SND.ctx.resume();
+});
 function blip(f = 660, d = .05, v = .05) {
   if (S && S.opt && S.opt.mute) return; const c = actx(); if (!c) return;
   const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = v;
@@ -517,8 +517,9 @@ function scrPrice() {
 <button class="bp" style="margin-top:40px;min-width:240px" data-a="priceOk">Bestätigen</button></div>
 <div class="b"><small class="up">Selbstkostenpreis</small><div class="num">💵 ${num(cost)}</div><div class="mini"><small>Verdienst je Auto</small><div><b id="pm" class="${p - cost < 0 ? 'neg' : ''}">💵 ${num(p - cost)}</b></div></div>
 <button class="bd" style="margin-top:40px;min-width:240px" data-a="priceBack">Zurück</button></div>
-<div class="knob"><span>‹</span><i></i><span>›</span></div><input type="range" id="priceR" min="${min}" max="${max}" step="10" value="${p}" data-r="car.price">
-<div class="foot">Bewegen Sie den Schieberegler, um den Autopreis festzulegen</div></div>`;
+<div class="knob" id="pknob"><span>‹</span><i></i><span>›</span></div>
+<div class="foot"><div class="prow"><button class="bd" data-pstep="-1" aria-label="Preis senken">−</button><div class="ptrack" id="ptrack">${S.tech.sales && ep > min && ep < max ? `<em style="left:calc(13px + (100% - 26px) * ${((ep - min) / (max - min)).toFixed(4)})" title="Marktpreis"></em>` : ''}<input type="range" id="priceR" min="${min}" max="${max}" step="10" value="${p}" data-r="car.price" aria-label="Autopreis"></div><button class="bd" data-pstep="1" aria-label="Preis erhöhen">＋</button></div>
+<small>Regler oder Griff ziehen${S.tech.sales ? ' · gelber Strich = Marktpreis' : ''}</small></div></div>`;
 }
 
 /* ---------- Produktion ---------- */
