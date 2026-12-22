@@ -1,4 +1,10 @@
 # Changelog
+## 0.9.0 – 22.12.2026 – Ausstattungslinien, Layout
+- Ausstattungslinien (Trims) je Modell: gleiche Karosserie/Design, eigener Motor, Ausstattung, Klassen, Preis; Werkzeugkosten 25 %
+- Käuferaufteilung innerhalb eines Modells je Region × Klasse (beste Linie gewinnt, Ergänzung +30 % je weitere Linie)
+- Modelle-Seite nach Modellfamilien gruppiert, „Neue Generation“
+- `.kv`-Raster repariert (Beschriftung behält Breite), Knopfreihen umbrechend, automatischer Überlappungstest in 7 Geräteformaten
+
 ## 0.8.1 – 22.12.2026 – Ton-Fix
 - iOS: Wiedergabe trotz Lautlos-Schalter (audioSession „playback“ + stilles Audio-Element), Freischalten beim ersten Tippen
 - Klangmodul als normales Skript geladen, Worklet aus dem Speicher (Blob), sonst ScriptProcessor

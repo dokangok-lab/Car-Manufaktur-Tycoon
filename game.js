@@ -77,17 +77,25 @@ function scrPage(p) {
   if (p === 'goals') b = pgGoals();
   return `<div class="scr">${hud('Büro', PAGE_T[p] || p, 'hubBack')}<div class="page"><div class="in">${b}</div></div>${UI.msg ? adv(UI.msg.t) : ''}</div>`;
 }
+const famOf = m => m.fam || m.id;
 function pgModels() {
   if (!S.models.length) return `<h2>Modelle</h2><p>Noch keine Modelle. <button class="bp" data-a="newCar">🚗 Erstes Modell bauen</button></p>`;
-  return `<h2>Modelle</h2><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))">${S.models.slice().reverse().map(m => {
-    const age = S.y - m.year + S.m / 12, prod = m.made < m.order;
-    return `<div class="tile"><div style="height:110px">${carSVG(m.C, {wheels:1})}</div><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${esc(m.name)}</b><span class="tag ${m.status === 'stopped' ? 'r' : prod ? 'y' : 'g'}">${m.status === 'stopped' ? 'eingestellt' : prod ? 'in Produktion' : 'im Verkauf'}</span></div>
-<div class="kv"><span>Baujahr / Klasse</span><b>${m.year} · ${m.cls.filter(Boolean).map(c => CLASSES.find(x => x.id === c).n).join(', ')}</b><span>Preis / Kosten</span><b>${money(m.price)} / ${money(m.cost)}</b>
-<span>Leistung · 0-100</span><b>${Math.round(m.R.ps)} PS · ${dec(m.R.acc)} s</b><span>Lager · Produziert</span><b>${num(m.stock)} · ${num(m.made)}/${num(m.order)}</b><span>Verkauft gesamt</span><b>${num(m.sold)}</b>
-<span>Letzter Monat</span><b>${num(m.soldMonth)}</b><span>Attraktivität</span><b>${Math.round(attOf(m) * 100)} %</b><span>Regionen</span><b>${m.regions.map(r => REGIONS.find(x => x.id === r).n).join(', ')}</b></div>
-${m.status !== 'stopped' ? `<div class="mrow" style="flex-wrap:wrap"><button class="bd" style="flex:1" data-a="reorder" data-v="${m.id}">＋ Nachbauen</button><button class="bd" style="flex:1" data-a="reprice" data-v="${m.id}">Preis</button>
-<button class="bd" style="flex:1" data-a="newVersion" data-v="${m.id}">Neue Version</button><button class="bd" data-a="stopModel" data-v="${m.id}" title="Einstellen">✕</button></div>
-<div class="row" style="padding:4px 8px"><span class="grow">⟳ Auto-Auswahl</span><button class="${m.auto ? 'bp' : 'bd'}" style="min-height:32px;padding:0 12px" data-a="modelAuto" data-v="${m.id}">${m.auto ? '✓' : '✕'}</button></div>` : `<button class="bd" data-a="newVersion" data-v="${m.id}">Neue Version bauen</button>`}</div>`;
+  const fams = [];
+  S.models.forEach(m => { let f = fams.find(x => x.id === famOf(m)); if (!f) fams.push(f = {id:famOf(m), list:[]}); f.list.push(m); });
+  return `<h2>Modelle</h2><p class="hint" style="margin-top:-6px">Mit <b>＋ Ausstattungslinie</b> bieten Sie dasselbe Modell in mehreren Varianten an – Kunden wählen die passende.</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))">${fams.reverse().map(f => {
+    const base = f.list[0], live = f.list.filter(m => m.status !== 'stopped'), show = live[live.length - 1] || f.list[f.list.length - 1];
+    const allStop = !live.length, sold = f.list.reduce((a, m) => a + m.sold, 0), month = f.list.reduce((a, m) => a + m.soldMonth, 0);
+    const trims = f.list.map(m => {
+      const prod = m.made < m.order;
+      return `<div class="trim ${m.status === 'stopped' ? 'off' : ''}"><div class="trh"><b>${esc(m.trim || 'Basis')}</b><span class="tag ${m.status === 'stopped' ? 'r' : prod ? 'y' : 'g'}">${m.status === 'stopped' ? 'eingestellt' : prod ? 'in Produktion' : 'im Verkauf'}</span></div>
+<div class="kv"><span>Preis / Kosten</span><b>${money(m.price)} / ${money(m.cost)}</b><span>Leistung · 0-100</span><b>${Math.round(m.R.ps)} PS · ${dec(m.R.acc)} s</b>
+<span>Klasse</span><b>${m.cls.filter(Boolean).map(c => CLASSES.find(x => x.id === c).n).join(', ')}</b><span>Lager · Produziert</span><b>${num(m.stock)} · ${num(m.made)}/${num(m.order)}</b><span>Letzter Monat</span><b>${num(m.soldMonth)}</b></div>
+${m.status !== 'stopped' ? `<div class="mrow" style="flex-wrap:wrap"><button class="bd" style="flex:1" data-a="reorder" data-v="${m.id}">＋ Nachbauen</button><button class="bd" style="flex:1" data-a="reprice" data-v="${m.id}">Preis</button><button class="${m.auto ? 'bp' : 'bd'}" data-a="modelAuto" data-v="${m.id}" title="Auto-Auswahl: automatisch nachproduzieren">⟳${m.auto ? ' ✓' : ''}</button><button class="bd" data-a="stopModel" data-v="${m.id}" title="Einstellen">✕</button></div>` : ''}</div>`;
+    }).join('');
+    return `<div class="tile mfam"><div style="height:110px">${carSVG(show.C, {wheels:1})}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">${esc(base.base || base.name)}</b><small style="color:var(--dim)">${base.year} · ${f.list.length} ${f.list.length === 1 ? 'Linie' : 'Linien'}</small></div>
+<div class="kv"><span>Verkauft gesamt</span><b>${num(sold)}</b><span>Letzter Monat</span><b>${num(month)}</b><span>Attraktivität</span><b>${Math.round(attOf(show) * 100)} %</b><span>Regionen</span><b>${show.regions.map(r => REGIONS.find(x => x.id === r).n).join(', ')}</b></div>
+<div class="trims">${trims}</div>
+<div class="mrow" style="flex-wrap:wrap">${allStop ? '' : `<button class="bp" style="flex:1" data-a="addTrim" data-v="${f.id}">＋ Ausstattungslinie</button>`}<button class="bd" style="flex:1" data-a="newVersion" data-v="${show.id}">Neue Generation</button></div></div>`;
   }).join('')}</div>`;
 }
 function pgResearch() {
@@ -167,9 +175,10 @@ function monthTick() {
   const y = S.y; let sales = 0, rev = 0, costs = 0, market = 0;
   const aw = awareness();
   for (const r of REGIONS) for (const c of CLASSES) market += r.size * Math.pow(1 + r.g, y - START_YEAR) * r.mix[c.id];
+  /* Nachfrage je Modell × Region × Klasse; Ausstattungslinien desselben Modells teilen sich die Käufer */
+  const groups = {}, dem = new Map();
   for (const m of S.models) {
-    m.soldMonth = 0; if (m.status === 'stopped' && m.stock <= 0) continue;
-    let want = 0, wantUnc = 0;
+    m.soldMonth = 0; dem.set(m, {want:0, unc:0}); if (m.status === 'stopped' && m.stock <= 0) continue;
     for (const rid of m.regions) {
       const r = REGIONS.find(x => x.id === rid);
       if (m.R.emis > emLimit(r, y)) { if (!m.banned) m.banned = {}; if (!m.banned[rid]) { m.banned[rid] = 1; news(`„${m.name}“ erfüllt die neue Abgasnorm in ${r.n} nicht mehr und darf dort nicht verkauft werden.`); } continue; }
@@ -180,9 +189,20 @@ function monthTick() {
         const ep = expPrice(cid, y) * clamp(q, .5, 2.2);
         const pf = Math.min(3, Math.pow(ep / m.price, 1.8));
         const w_ = mk * 0.2 * Math.pow(clamp(q, 0, 2.5), 3) * pf * (0.2 + 0.8 * aw) * (ci ? .55 : 1);
-        want += w_; if (!covered(S, rid)) wantUnc += w_;
+        const k = famOf(m) + '|' + rid + '|' + cid; (groups[k] = groups[k] || []).push({m, w:w_, unc:!covered(S, rid)});
       });
     }
+  }
+  for (const k in groups) {
+    const g = groups[k], tot = g.reduce((a, x) => a + x.w, 0); if (tot <= 0) continue;
+    let D = tot;
+    if (g.length > 1) { const mx = Math.max(...g.map(x => x.w)); D = Math.min(tot, mx * (1 + 0.3 * (g.length - 1))); }
+    const sq = g.reduce((a, x) => a + x.w * x.w, 0);
+    g.forEach(x => { const sh = g.length > 1 ? D * x.w * x.w / sq : x.w, o = dem.get(x.m); o.want += sh; if (x.unc) o.unc += sh; });
+  }
+  for (const m of S.models) {
+    if (m.status === 'stopped' && m.stock <= 0) continue;
+    let want = dem.get(m).want, wantUnc = dem.get(m).unc;
     want *= 0.9 + Math.random() * 0.2;
     if (m.status === 'stopped') want *= 1.5;
     const n = Math.floor(Math.min(m.stock, want));
@@ -424,11 +444,20 @@ const A = {
   },
   install() { const d = D(), e = S.engines.filter(x => !x.hidden)[UI.sel]; d.C.engine = e.id; d.step++; d.page = 0; UI.msg = null; stepEnter(); render(); blip(700); },
   nameCar() {
-    const C = D().C; if (!C.name) C.name = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)];
+    const C = D().C;
+    if (C.trimOf) {
+      const used = S.models.filter(m => famOf(m) === C.trimOf).map(m => m.trim || 'Basis');
+      const free = TRIM_NAMES.filter(t => !used.includes(t));
+      if (!C.trim) C.trim = free[0] || 'Edition';
+      modal(`<h3>Name der Ausstattungslinie</h3><p style="margin:0 0 8px">${esc(C.name)} …</p><div class="trimpick">${free.map(t => `<button class="bd" data-a="trimPick" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div><input id="carName" class="nameIn" style="margin:8px 0 0" maxlength="16" value="${esc(C.trim)}"><div class="btns"><button class="bd" data-a="closeModal">Zurück</button><button class="bp" data-a="nameOk">✓ Fortfahren</button></div>`);
+      return;
+    }
+    if (!C.name) C.name = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)];
     modal(`<h3>Einen Automobilnamen erstellen</h3><div class="mrow"><input id="carName" class="nameIn" style="margin:0" maxlength="20" value="${esc(C.name)}"><button class="bs" data-a="diceName">🎲</button></div><div class="btns"><button class="bd" data-a="closeModal">Zurück</button><button class="bp" data-a="nameOk">✓ Fortfahren</button></div>`);
   },
+  trimPick(el) { $('#carName').value = el.dataset.v; },
   diceName() { $('#carName').value = CAR_NAMES[Math.floor(Math.random() * CAR_NAMES.length)]; },
-  nameOk() { const v = ($('#carName').value || '').trim(); if (!v) return; D().C.name = v; D().C.year = S.y; modal(''); const h = HQS.find(x => x.id === S.firm.hq); if (!D().C.regions.length) D().C.regions = [h.reg]; UI.sel = null; UI.scr = 'regions'; render(); },
+  nameOk() { const v = ($('#carName').value || '').trim(); if (!v) return; if (D().C.trimOf) { if (S.models.some(m => famOf(m) === D().C.trimOf && (m.trim || 'Basis') === v)) { toast('Diese Linie gibt es schon'); return; } D().C.trim = v; } else D().C.name = v; D().C.year = S.y; modal(''); const h = HQS.find(x => x.id === S.firm.hq); if (!D().C.regions.length) D().C.regions = [h.reg]; UI.sel = null; UI.scr = 'regions'; render(); },
   regOpen(el) { UI.sel = el.dataset.v; render(); },
   regClose() { UI.sel = null; render(); },
   regToggle(el) { const r = D().C.regions, v = el.dataset.v, i = r.indexOf(v); if (i >= 0) r.splice(i, 1); else r.push(v); UI.sel = null; render(); },
@@ -452,9 +481,11 @@ const A = {
     C.regions.forEach(r => S.regions[r] = 1);
     const eng = S.engines.find(x => x.id === C.engine);
     const Rs = Object.assign({}, R); delete Rs.eng; Rs.cyl = R.eng ? R.eng.cyl : 0;
-    const m = {id:uid(), name:C.name, C:JSON.parse(JSON.stringify(C)), Ed:JSON.parse(JSON.stringify(eng.d)), R:Rs, cls:C.cls.slice(), regions:C.regions.slice(), price:C.price, cost:R.cost,
-      year:S.y, mon:S.m, order:d.units, batch:d.units, made:0, stock:0, sold:0, soldMonth:0, auto:d.auto, hype:d.pres ? .25 : .08, status:'sale'};
-    S.models.push(m); S.created++; S.draft = null;
+    const fam = C.trimOf ? S.models.find(x => famOf(x) === C.trimOf) : null;
+    const m = {id:uid(), name:C.trimOf ? C.name + ' ' + C.trim : C.name, base:C.name, trim:C.trimOf ? C.trim : '', fam:C.trimOf || null, C:JSON.parse(JSON.stringify(C)), Ed:JSON.parse(JSON.stringify(eng.d)), R:Rs, cls:C.cls.slice(), regions:C.regions.slice(), price:C.price, cost:R.cost,
+      year:fam ? fam.year : S.y, mon:fam ? fam.mon : S.m, order:d.units, batch:d.units, made:0, stock:0, sold:0, soldMonth:0, auto:d.auto, hype:d.pres ? .25 : .08, status:'sale'};
+    if (!m.fam) m.fam = m.id;
+    S.models.push(m); if (!fam) S.created++; S.draft = null;
     news(`Produktion von „${m.name}“ gestartet (${num(d.units)} Stück).`);
     say(S.created === 1 ? 'Produktion gestartet! Während das Modell gebaut wird, sammeln wir Forschungspunkte – das hilft bei zukünftigen Verbesserungen. Mit ▶ läuft die Zeit.' : `„${esc(m.name)}“ geht in Produktion!`);
     if (!S.speed) S.speed = 1;
@@ -505,8 +536,16 @@ const A = {
   },
   reorderGo(el) { const m = S.models.find(x => x.id === +el.dataset.v), n = +el.dataset.n; m.order += n; m.batch = n; modal(''); news(`${num(n)} weitere „${m.name}“ in Auftrag.`); render(); },
   reprice(el) { const m = S.models.find(x => x.id === +el.dataset.v); UI.priceModel = m.id; S.draft = {mode:'car', C:Object.assign(JSON.parse(JSON.stringify(m.C)), {price:m.price}), step:0, page:0}; UI.scr = 'price'; render(); },
+  addTrim(el) {
+    const fid = +el.dataset.v, list = S.models.filter(m => famOf(m) === fid), src = list.filter(m => m.status !== 'stopped').pop() || list.pop();
+    const C = JSON.parse(JSON.stringify(src.C)); C.trimOf = fid; C.trim = ''; C.price = 0; C.name = src.base || src.name;
+    if (!S.engines.find(e => e.id === C.engine)) C.engine = null;
+    startDraft(C);
+    say(`Neue Ausstattungslinie für „${esc(C.name)}“: Karosserie und Design bleiben gleich, die Produktionsausstattung kostet nur ein Viertel. Ändern Sie Motor, Getriebe, Fahrwerk, Ausstattung und Zielgruppe – Kunden wählen später die Linie, die am besten zu ihnen passt.`);
+  },
   newVersion(el) {
     const m = S.models.find(x => x.id === +el.dataset.v), C = JSON.parse(JSON.stringify(m.C));
+    delete C.trimOf; C.trim = ''; m.name = m.base || m.name;
     C.year = S.y; C.price = 0; C.name = m.name.replace(/ (II|III|IV|V|VI)$/, '') + ' ' + (['II', 'III', 'IV', 'V', 'VI'][(m.name.match(/ (II|III|IV|V|VI)$/) ? ['II', 'III', 'IV', 'V'].indexOf(m.name.match(/ (II|III|IV|V|VI)$/)[1]) + 1 : 0)] || 'II');
     if (!S.engines.find(e => e.id === C.engine)) C.engine = null;
     if (BODIES.find(b => b.id === C.body).y > S.y) C.body = 'limo';

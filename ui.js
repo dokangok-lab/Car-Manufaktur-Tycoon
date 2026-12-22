@@ -187,7 +187,7 @@ function sldCard(f) {
 function morphCard(C) {
   if (!C.morph) C.morph = {};
   const M = [['len', 'Länge'], ['hgt', 'Höhe'], ['roof', 'Dachlinie (Stufe ↔ Fließheck)'], ['hood', 'Motorhaube'], ['clear', 'Bodenfreiheit']];
-  return `<div class="card mcard"><div class="slrow"><span>✎ Karosserie formen <small>(wie in Automation)</small></span><button class="bd" style="min-height:30px;padding:0 10px;font-size:12px" data-a="morphReset">Zurücksetzen</button></div>
+  return `<div class="card mcard"><div class="slrow"><span>✎ Karosserie formen <small>(wie in Automation)</small></span><button class="bd" style="min-height:30px;padding:0 10px;font-size:12px" data-a="morphReset" title="Zurücksetzen">↺ Reset</button></div>
 ${M.map(([k, n]) => { const v = C.morph[k] || 0; return `<div class="mrowm"><span>${n}</span><input type="range" min="-10" max="10" step="1" value="${v}" style="--p:${(v + 10) * 5}%" data-r="car.morph.${k}"><b id="sv_m${k}">${v > 0 ? '+' : ''}${v}</b></div>`; }).join('')}
 <div class="hint">Formänderungen wirken auf Luftwiderstand, Gewicht, Nutzwert, Fahrverhalten und Gelände.</div></div>`;
 }
@@ -243,7 +243,8 @@ const EV_STEPS = [
   {id:'evmot', t:'Elektromotor', pages:[{t:'Elektromotor', f:[{s:1, k:'evkw', l:'Motorleistung', o:'eng', min:20, max:600, st:5, u:' kW'}, {s:1, k:'evkwh', l:'Batteriekapazität', o:'eng', min:10, max:120, st:1, u:' kWh'}]}]},
   {id:'efinal', t:'Abschluss'}
 ];
-const steps = () => D().mode === 'eng' ? (D().E.kind === 'ev' ? EV_STEPS : ENG_STEPS) : CAR_STEPS;
+const TRIM_STEPS = CAR_STEPS.filter(s => s.id !== 'body');
+const steps = () => D().mode === 'eng' ? (D().E.kind === 'ev' ? EV_STEPS : ENG_STEPS) : D().C && D().C.trimOf ? TRIM_STEPS : CAR_STEPS;
 const stepNow = () => steps()[D().step];
 
 function specList() {

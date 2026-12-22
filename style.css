@@ -498,3 +498,22 @@ h3.sub{font-size:18px;text-transform:uppercase;margin:18px 0 8px}
 .pager.fin{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pager.fin button{min-width:0;font-size:13px;padding:8px 4px}.pager.fin button:disabled{opacity:.45}
 .ign{width:150px;font-size:15px;padding:10px;border-radius:12px;background:linear-gradient(#2c3c5e,#1b2846);color:#fff;border:1px solid #ffffff33}
 @media (max-width:600px){.ign{width:110px;font-size:13px}}
+
+/* v0.9 – Ausstattungslinien */
+.trims{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.trim{background:#ffffff0a;border:1px solid #ffffff1f;border-radius:10px;padding:8px}
+.trim.off{opacity:.55}
+.trh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.trh b{font-size:16px;color:var(--gold)}
+.trim .kv{font-size:13px}
+.trimpick{display:flex;flex-wrap:wrap;gap:6px}
+.trimpick button{min-height:34px;padding:0 12px;flex:1 1 30%}
+/* v0.9 – Werte-Listen: Beschriftung behält immer Platz, lange Werte brechen um */
+.kv{grid-template-columns:minmax(min(9.5em,45%),max-content) minmax(0,1fr);align-items:baseline}
+.kv span{min-width:0;overflow-wrap:break-word;hyphens:auto}
+.kv b{min-width:0;text-align:right;overflow-wrap:anywhere}
+.mrow button{min-width:0;white-space:normal;line-height:1.15;padding-left:8px;padding-right:8px}
+.mfam .mrow button{font-size:13px;letter-spacing:.02em;min-height:38px}
+.trim .mrow{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px}
+@media (max-width:420px){.trim .mrow{grid-template-columns:1fr 1fr}.mfam .mrow button{font-size:12px}}
+.mcard button,.morph button{white-space:normal;min-width:0}

@@ -1,7 +1,16 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.8.1';
+const APP_VERSION = '0.9.0';
 const CHANGELOG = [
+  {v:'0.9.0', d:'22.12.2026', t:'Ausstattungslinien und Layout-Überarbeitung', items:[
+    'Neu: Ausstattungslinien – dasselbe Modell in mehreren Varianten (z. B. Basis, Comfort, Sport, Luxus) gleichzeitig verkaufen',
+    'Eine neue Linie übernimmt Karosserie und Design; Motor, Getriebe, Fahrwerk, Ausstattung, Zielgruppe und Preis sind frei wählbar',
+    'Produktionsausstattung für eine neue Linie kostet nur ein Viertel',
+    'Kunden wählen die passende Linie: Linien für verschiedene Zielgruppen ergänzen sich, ähnliche Linien nehmen sich Käufer weg',
+    'Modelle-Seite zeigt jedes Modell mit allen Linien; „Neue Version“ heißt jetzt „Neue Generation“',
+    'Werte-Listen überarbeitet: Beschriftungen überlappen nicht mehr mit langen Werten (z. B. vielen Regionen)',
+    'Alle Seiten auf iPhone, Fold, iPad und Laptop in Hoch- und Querformat automatisch auf Überlappungen geprüft'
+  ]},
   {v:'0.8.1', d:'22.12.2026', t:'Ton-Fix für iPhone und iPad', items:[
     'Motorklang ist jetzt auch hörbar, wenn das iPhone auf lautlos steht',
     'Klangmodul wird nicht mehr nachgeladen, sondern startet direkt – funktioniert auch in der Vorschau',
@@ -610,3 +619,6 @@ const FINISHES = [
   {n:'Perleffekt', y:1988, c:140, att:5, pres:6, d:'Schimmert je nach Blickwinkel in einem anderen Farbton.'},
   {n:'Matt', y:2008, c:220, att:6, pres:7, d:'Seidenmatte Oberfläche – auffällig, aber pflegeintensiv.'}
 ];
+
+/* Ausstattungslinien (v0.9) */
+const TRIM_NAMES = ['Basis', 'Comfort', 'Elegance', 'Sport', 'Sport Plus', 'GT', 'Luxus', 'Eco', 'Allrad', 'Offroad', 'Executive', 'Performance'];

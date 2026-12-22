@@ -207,7 +207,7 @@ function calcCar(C, S, engOverride) {
   if (eng) cost += eng.cost;
   if (E && (E.d || E).hybrid) cost += 2500 * INF(year);
   const repair = eng ? eng.repair + (C.drive === 2 ? 40 : 0) * INF(year) : 0;
-  const tooling = b.tool * 1000 * INF(year) * (1 + (b.big ? (e.big || 0) : 0)) * Math.max(0.8, 1 + cqsum * 0.006) * clamp(1 - gAge * 0.015, 0.7, 1);
+  const tooling = b.tool * 1000 * INF(year) * (1 + (b.big ? (e.big || 0) : 0)) * Math.max(0.8, 1 + cqsum * 0.006) * clamp(1 - gAge * 0.015, 0.7, 1) * (C.trimOf ? 0.25 : 1);
   const fits = !eng || eng.disp <= b.cap;
   const drive = clamp(18 + comfort * 0.25 + handling * 0.2 + (C.gearbox ? 10 : 0) + C.assist * 4 + (eng ? (eng.lauf || 50) * 0.2 : 0) - (eng && eng.over ? 15 : 0), 1, 100);
   const tq = eng ? eng.peakT : 0;
