@@ -18,7 +18,27 @@ function news(t, type = '') { S.news.unshift({y:S.y, m:S.m, t, type}); S.news = 
 const uid = () => S.nextId++;
 
 /* ---------- Router ---------- */
+/* Scrollposition behalten, solange man auf derselben Seite / demselben Schritt bleibt */
+function viewKey() { const d = S && S.draft; return UI.scr + '|' + (UI.scr === 'des' && d ? d.mode + ':' + d.step + ':' + (d.page || 0) : '') + '|' + (UI.cat || ''); }
+function scrollSnap() {
+  const out = {win:window.scrollY, els:[]};
+  document.querySelectorAll('#app *').forEach((el, i) => { if (el.scrollTop > 0 || el.scrollLeft > 0) out.els.push({k:(el.id ? '#' + el.id : '') + '.' + el.className + '@' + [...el.parentNode.children].indexOf(el), t:el.scrollTop, l:el.scrollLeft}); });
+  return out;
+}
+function scrollRestore(sn) {
+  if (!sn) return;
+  const all = [...document.querySelectorAll('#app *')];
+  sn.els.forEach(x => { const el = all.find(e => (e.id ? '#' + e.id : '') + '.' + e.className + '@' + [...e.parentNode.children].indexOf(e) === x.k); if (el) { el.scrollTop = x.t; if (!el.classList.contains('tabs') && el.id !== 'tabs') el.scrollLeft = x.l; } });
+  if (sn.win) window.scrollTo(0, sn.win);
+}
+/* iOS: Zoom-Gesten und Doppeltipp-Zoom unterbinden (3D-Ansicht behält ihr eigenes Zoomen) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
 function render() {
+  const vk = viewKey(), keep = UI._vk === vk && $('#app').firstChild ? scrollSnap() : null;
+  /* Beim Öffnen des Motor-Schritts den eingebauten Motor zeigen – außer es wurde gerade ein neuer gebaut */
+  if (UI._vk !== vk && UI.scr === 'des' && D().mode === 'car' && stepNow().id === 'engine') { const i = S.engines.filter(x => !x.hidden).findIndex(x => x.id === D().C.engine); if (!UI._newEng && i >= 0) UI.sel = i; UI._newEng = false; }
+  UI._vk = vk;
   let h = '';
   if (UI.scr === 'menu') h = scrMenu();
   else if (UI.scr === 'wiz') h = scrWiz();
@@ -29,6 +49,7 @@ function render() {
   else if (UI.scr === 'hub') h = scrHub();
   else h = scrPage(UI.scr);
   $('#app').innerHTML = h;
+  if (keep) scrollRestore(keep);
   if (UI.scr === 'des') mount3D();
   if (UI.scr === 'des' && stepNow().id === 'efinal') bindPedal();
   if (UI.scr === 'des') { const t = document.querySelector('.tab.cur'), tb = $('#tabs'); if (t && tb) tb.scrollLeft = t.offsetLeft - tb.clientWidth / 2 + t.clientWidth / 2; }
@@ -426,7 +447,7 @@ const A = {
   chrome(el) { D().C.chrome = +el.dataset.v; render(); },
   randLook() { const C = D().C; C.color = {h:Math.floor(Math.random() * 360), s:Math.floor(Math.random() * 80), l:25 + Math.floor(Math.random() * 55)}; C.rimStyle = Math.floor(Math.random() * OPT.rim.length); render(); },
   specView() { UI.specView = (UI.specView + 1) % 3; const s = $('#specs'); if (s) s.innerHTML = specsHTML(); },
-  info(el) { if (el.dataset.k === 'limits') { modal(`<h3>ⓘ Belastungsgrenzen</h3><p class="idesc">${DESC.limits}</p><div class="btns"><button class="bp" data-a="closeModal">Verstanden</button></div>`); return; } infoModal(el); },
+  info(el) { if (el.dataset.k === 'limits' && !S.tech.w_kurbel) { infoModal(el); return; } if (el.dataset.k === 'limits') { modal(`<h3>ⓘ Belastungsgrenzen</h3><p class="idesc">${DESC.limits}</p><div class="btns"><button class="bp" data-a="closeModal">Verstanden</button></div>`); return; } infoModal(el); },
   infoPick(el) { const obj = objOf(el.dataset.o); infoSetVal(obj, el.dataset.k, +el.dataset.v); if (typeof fixDraft === 'function') fixDraft(); modal(''); render(); blip(620, .04); },
   engSel(el) { const n = S.engines.filter(x => !x.hidden).length; UI.sel = clamp(UI.sel + +el.dataset.d, 0, n - 1); render(); },
   newEngine() {
@@ -442,7 +463,7 @@ const A = {
     const name = (($('#engName') || {}).value || e.name).trim() || e.name;
     const id = uid(); d.E.name = name; S.engines.push({id, name, d: JSON.parse(JSON.stringify(d.E)), year:S.y});
     d.mode = 'car'; d.step = d.ret; d.page = 0; d.E = null;
-    UI.sel = S.engines.filter(x => !x.hidden).findIndex(x => x.id === id);
+    UI.sel = S.engines.filter(x => !x.hidden).findIndex(x => x.id === id); UI._newEng = true;
     say(S.engines.length === 1 ? 'Ausgezeichnet! Der erste Motor ist fertig. Jetzt bauen wir ihn in die Karosserie ein.' : 'Motor gespeichert. Bereit zum Einbau!');
     render(); blip(880, .12);
   },

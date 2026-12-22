@@ -1,7 +1,17 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.12.0';
 const CHANGELOG = [
+  {v:'0.12.0', d:'22.12.2026', t:'Wissenswertes, Scroll- und Zoom-Fix', items:[
+    'Neuer Forschungsbereich „Wissenswertes“ mit 15 Themen (z. B. Kraftstoff & Gemisch, Fahrwerk & Bremsen, Marktforschung)',
+    'Info-Fenster: Die Erklärung ist immer sichtbar, die genauen Auswirkungen (▲/▼ mit Zahlen) erst nach der passenden Wissens-Forschung',
+    '„Marktforschung“ zeigt zusätzlich, wie sich jede Wahl auf die Marktbewertung Ihrer Zielgruppen auswirkt',
+    'Wissen lässt sich wie jede Forschung vorziehen',
+    'Motor-Auswahl: Spezifikationen, Kosten, Leistungskurve und Marktbewertung gehören jetzt immer zum gerade ausgewählten Motor',
+    'Namen der Kennwerte werden auf dem Handy nicht mehr abgeschnitten',
+    'Beim Antippen weiter unten springt die Seite nicht mehr nach oben',
+    'Kein versehentliches Zoomen mehr durch Doppeltippen oder Zwei-Finger-Geste (außer in der 3D-Ansicht)'
+  ]},
   {v:'0.11.0', d:'22.12.2026', t:'Forschung vorziehen', items:[
     'Technik aus der Zukunft lässt sich früher erforschen – bis zu 15 Jahre im Voraus',
     'Je Jahr Vorsprung kostet es 1,4-mal so viele Forschungspunkte, dazu Geld, das mit jedem Jahr stark steigt',
@@ -636,3 +646,25 @@ const FINISHES = [
 
 /* Ausstattungslinien (v0.9) */
 const TRIM_NAMES = ['Basis', 'Comfort', 'Elegance', 'Sport', 'Sport Plus', 'GT', 'Luxus', 'Eco', 'Allrad', 'Offroad', 'Executive', 'Performance'];
+
+/* Wissenswertes (v0.12): schaltet in den Info-Fenstern die genauen Auswirkungen (▲/▼) frei */
+const KNOW = [
+  {id:'w_engbase', n:'Motorblock & Hubraum', y:1970, rp:20, k:['layout', 'cyl', 'block', 'head', 'bore', 'stroke']},
+  {id:'w_body', n:'Karosserie & Sicherheit', y:1971, rp:25, k:['material', 'airbag', 'passive']},
+  {id:'w_tires', n:'Reifen & Felgen', y:1971, rp:25, k:['tiretype', 'rim', 'tireW', 'rimStyle']},
+  {id:'w_drive', n:'Getriebe & Antrieb', y:1972, rp:30, k:['gearbox', 'gears', 'diff', 'drive', 'assist']},
+  {id:'w_kurbel', n:'Kurbeltrieb', y:1972, rp:30, k:['piston', 'rod', 'crank', 'limits']},
+  {id:'w_chassis', n:'Fahrwerk & Bremsen', y:1973, rp:35, k:['susp', 'brakeF', 'brakeR', 'calF', 'calR', 'discF', 'discR']},
+  {id:'w_head', n:'Zylinderkopf & Drehzahl', y:1973, rp:35, k:['cam', 'valves', 'rpm']},
+  {id:'w_inside', n:'Innenraum & Komfort', y:1974, rp:35, k:['interior', 'imat', 'seats', 'ifunc', 'ent', 'acoustic']},
+  {id:'w_fuel', n:'Kraftstoff & Gemisch', y:1975, rp:40, k:['fuelsys', 'fueltype', 'intake', 'mix']},
+  {id:'w_design', n:'Design & Aerodynamik', y:1975, rp:30, k:['finish', 'spoiler', 'morph']},
+  {id:'w_market', n:'Marktforschung', y:1976, rp:45, k:['market'], d:'Zeigt in allen Info-Fenstern, wie sich eine Wahl auf die Marktbewertung Ihrer Zielgruppen auswirkt.'},
+  {id:'w_exh', n:'Auspuff & Abgas', y:1977, rp:40, k:['exhaust', 'manifold', 'cat']},
+  {id:'w_quality', n:'Qualitätsmanagement', y:1978, rp:45, k:['q']},
+  {id:'w_turbo', n:'Aufladung', y:1980, rp:50, k:['turbo', 'tconf', 'tpreset']},
+  {id:'w_ev', n:'Elektroantrieb', y:2000, rp:60, k:['evkw', 'evkwh']}
+];
+KNOW.forEach(w => TECH.push({id:w.id, cat:'Wissenswertes', n:'Wissen: ' + w.n, y:w.y, rp:w.rp, know:w.k,
+  d:w.d || 'Erklärt in den Info-Fenstern genau, was diese Einstellungen bewirken – mit allen Vor- und Nachteilen als Zahlen.'}));
+const knowOf = k => KNOW.find(w => w.k.includes(k));

@@ -537,3 +537,19 @@ button.iopt:active{background:#ffffff1c}
 .tbar[data-spec]{cursor:pointer}
 .tile.early{border-color:#e8a92566}
 .tile.early b:first-child{color:var(--gold)}
+.iknow{background:#e8a92514;border:1px dashed #e8a92588;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45}.iknow small{color:var(--dim)}
+
+/* v0.12 – kein Zoomen durch Doppeltippen (iOS/Android), kein Text-Markieren beim schnellen Tippen */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,input,select,label,.card,.tile,.tab,.sp,.tbar,[data-a]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.tab,.pager,.hud,.sp,.tbar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{font-size:16px}
+.v3d,.v3d canvas{touch-action:none}
+
+/* v0.12 – Kennwerte: Namen werden umgebrochen statt abgeschnitten */
+.sp span{white-space:normal;overflow:visible;text-overflow:clip;min-width:0;overflow-wrap:break-word;hyphens:manual;-webkit-hyphens:manual;line-height:1.2}
+.sp b em.at{display:block;font-size:11px;white-space:nowrap}
+.sp b{flex:0 1 auto;max-width:58%}
+.spnote{grid-column:1/-1;font-size:13px;color:var(--dim);text-align:center;padding:2px 4px 4px}.spnote b{color:var(--gold)}
+@media (max-width:600px){.sp .ii{margin-left:2px}}
+@media (max-width:600px){.sp{padding:6px;gap:4px}.sp i{width:15px;flex:none}.sp .ii{width:13px;height:13px;font-size:9px}.sp b em{font-size:11px}.sp b em.at{font-size:10px}.sp span{font-size:12px}}

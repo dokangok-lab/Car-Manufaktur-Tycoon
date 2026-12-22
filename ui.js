@@ -247,22 +247,29 @@ const TRIM_STEPS = CAR_STEPS.filter(s => s.id !== 'body');
 const steps = () => D().mode === 'eng' ? (D().E.kind === 'ev' ? EV_STEPS : ENG_STEPS) : D().C && D().C.trimOf ? TRIM_STEPS : CAR_STEPS;
 const stepNow = () => steps()[D().step];
 
+/* Im Schritt „Motor“ gelten alle Werte für den gerade ausgewählten Motor, auch wenn er noch nicht eingebaut ist */
+function selEngine() { return S.engines.filter(e => !e.hidden)[UI.sel || 0] || null; }
+function viewCar() {
+  const d = D(), C = d.C;
+  if (d.mode === 'eng' || stepNow().id !== 'engine') return C;
+  const e = selEngine(); return e && e.id !== C.engine ? Object.assign({}, C, {engine:e.id}) : C;
+}
 function specList() {
   const d = D();
   if (d.mode === 'eng') {
     const e = calcEngine(d.E, S);
     const fake = Object.assign(newCar(S), {body:'limo'});
     const R = calcCar(fake, S, {d: d.E});
-    return [['⚡', 'Leistung', Math.round(e.peakP) + ' <em>PS</em>'], ['⚙', 'Drehmoment', Math.round(e.peakT) + ' <em>NM' + (e.kind === 'ice' ? ' @' + e.peakTr + ' U/Min' : '') + '</em>'],
+    return [['⚡', 'Leistung', Math.round(e.peakP) + ' <em>PS</em>'], ['⚙', 'Drehmoment', Math.round(e.peakT) + ' <em>NM</em>' + (e.kind === 'ice' ? '<em class="at">bei ' + num(e.peakTr) + '/min</em>' : '')],
       e.kind === 'ev' ? ['🔋', 'Batterie', d.E.evkwh + ' <em>kWh</em>'] : ['▯', 'Motorvolumen', dec(e.disp, 2) + ' <em>L</em>'], ['💧', 'Wirtschaftlichkeit', Math.round(e.eff) + ' <em>%</em>'],
       ['🔧', 'Zuverlässigkeit', Math.round(e.rel) + ' <em>%</em>'], ['〰', 'Laufruhe', Math.round(e.lauf) + ' <em>%</em>'], ['☁', 'Emissionen', Math.round(R.emis) + ' <em>G/KM</em>'], ['🛠', 'Reparaturkosten', money(e.repair)],
       ['⚖', 'Gewicht', Math.round(e.weight) + ' <em>KG</em>'], ['⟳', 'Max. Drehzahl', (e.kind === 'ev' ? '–' : d.E.rpm) + ' <em>U/Min</em>'], [e.over ? '⚠' : '✓', 'Sichere Drehzahl', e.kind === 'ev' ? '–' : e.safe + ' <em>U/Min</em>', e.over]];
   }
-  const R = calcCar(d.C, S, d.C.engine != null ? null : undefined);
+  const R = calcCar(viewCar(), S);
   const e = R.eng;
-  return [['⚡', 'Leistung', Math.round(R.ps) + ' <em>PS</em>'], ['⚙', 'Drehmoment', e ? Math.round(e.peakT) + ' <em>NM' + (e.kind === 'ice' ? ' @' + e.peakTr + ' U/Min' : '') + '</em>' : '–'],
+  return [['⚡', 'Leistung', Math.round(R.ps) + ' <em>PS</em>'], ['⚙', 'Drehmoment', e ? Math.round(e.peakT) + ' <em>NM</em>' + (e.kind === 'ice' ? '<em class="at">bei ' + num(e.peakTr) + '/min</em>' : '') : '–'],
     ['▯', 'Motorvolumen', e ? (e.kind === 'ev' ? 'E-Motor' : dec(e.disp, 1) + ' <em>L</em>') : '–'],
-    ['💧', 'Kraftstoffverbrauch', e ? (R.ev ? dec(R.kwh100) + ' <em>kWh/100KM</em>' : dec(R.fuel) + ' <em>L/100KM</em>') : '–'],
+    ['💧', 'Verbrauch', e ? (R.ev ? dec(R.kwh100) + ' <em>kWh/100KM</em>' : dec(R.fuel) + ' <em>L/100KM</em>') : '–'],
     ['🔧', 'Zuverlässigkeit', Math.round(R.rel) + ' <em>%</em>'], ['☁', 'Emissionen', e ? Math.round(R.emis) + ' <em>G/KM</em>' : '–'],
     ['🛠', 'Reparaturkosten', e ? money(R.repair) : '–'], ['⚖', 'Gewicht', Math.round(R.kg) + ' <em>KG</em>'],
     ['⟳', 'Max. Drehzahl', e && e.kind === 'ice' ? e.lim + ' <em>U/Min</em>' : '–'], ['🏁', '0-100', e ? dec(R.acc) + ' <em>SEK</em>' : '–'], ['➤', 'Höchstgeschw.', e ? Math.round(R.vmax) + ' <em>KM/H</em>' : '–'],
@@ -274,9 +281,11 @@ function specsHTML() {
   if (UI.specView === 0) inner = specList().map(r => `<div class="sp ${r[3] ? 'warn' : ''}" data-a="info" data-spec="${r[1]}" role="button"><i>${r[0]}</i><span>${r[1]} <u class="ii">i</u></span><b>${r[2]}</b></div>`).join('');
   else if (UI.specView === 1) inner = `<div class="box" style="padding:6px"><svg class="dyno" id="dyno" viewBox="0 0 300 220">${dynoSVG()}</svg></div><div class="sp"><i>━</i><span style="color:#ffb347">Leistung (PS)</span></div><div class="sp"><i>━</i><span style="color:#5fb0ff">Drehmoment (Nm)</span></div>`;
   else inner = marketHTML();
-  return `<button class="sh" data-a="specView">⌄ ${views[UI.specView]} ⌄</button>${inner}`;
+  const se = D().mode !== 'eng' && stepNow().id === 'engine' ? selEngine() : null;
+  const note = se ? `<div class="spnote">Werte mit <b>${esc(se.name)}</b>${se.id === D().C.engine ? ' · eingebaut' : ' · noch nicht eingebaut'}</div>` : '';
+  return `<button class="sh" data-a="specView">⌄ ${views[UI.specView]} ⌄</button>${note}${inner}`;
 }
-function curEngineData() { const d = D(); if (d.mode === 'eng') return d.E; const e = S.engines.find(x => x.id === d.C.engine); return e ? e.d : null; }
+function curEngineData() { const d = D(); if (d.mode === 'eng') return d.E; const e = S.engines.find(x => x.id === viewCar().engine); return e ? e.d : null; }
 function dynoSVG() {
   const E = curEngineData(); if (!E) return '<text x="150" y="110" fill="#93a3c8" text-anchor="middle" font-size="14">Noch kein Motor</text>';
   const eng = calcEngine(E, S), pts = engineCurve(E, S, eng);
@@ -290,7 +299,7 @@ function dynoSVG() {
 <text x="34" y="26" font-size="11" fill="#ffb347">${Math.round(eng.peakP)} PS</text><text x="34" y="40" font-size="11" fill="#5fb0ff">${Math.round(eng.peakT)} Nm</text>`;
 }
 function marketHTML() {
-  const C = D().C; if (D().mode === 'eng' || C.engine == null) return '<div class="sp"><span>Erst nach dem Motoreinbau</span></div>';
+  const C = viewCar(); if (D().mode === 'eng' || C.engine == null) return '<div class="sp"><span>Erst nach dem Motoreinbau</span></div>';
   const R = calcCar(C, S);
   return C.cls.filter(Boolean).map(id => {
     const c = CLASSES.find(x => x.id === id), q = classScore(R, id, S.y);
@@ -303,7 +312,7 @@ function costHTML() {
   if (d.mode === 'eng') return `<small>Selbstkostenpreis Motor</small><b>💵 ${money(calcEngine(d.E, S).cost)}</b>`;
   const st = stepNow();
   if (st.id === 'body' || st.id === 'cls') return `<small>Kosten für Produktionsausstattung</small><b style="font-size:30px">💵 ${money(calcCar(d.C, S).tooling)}</b>`;
-  return `<small>Selbstkostenpreis</small><b>💵 ${money(calcCar(d.C, S).cost)}</b>`;
+  return `<small>Selbstkostenpreis</small><b>💵 ${money(calcCar(viewCar(), S).cost)}</b>`;
 }
 function meter(lbl, v, ic = '') { return `<div class="meter"><small>${ic} ${lbl}</small><div class="mbar"><span>${dec(v, v < 10 ? 1 : 0)}%</span><div><i class="${v < 25 ? 'lo' : ''}" style="width:${clamp(v, 0, 100)}%"></i></div><span>100%</span></div></div>`; }
 function metersHTML() {
@@ -312,7 +321,7 @@ function metersHTML() {
     if (e.kind === 'ev') return '';
     return `<div class="meter" style="max-width:420px"><small>▲ Karosseriekapazität</small><div class="mbar"><span>${dec(e.disp, 2)} L.</span><div><i class="${e.disp > b.cap ? 'lo' : ''}" style="width:${clamp(e.disp / b.cap * 100, 1, 100)}%"></i></div><span>${b.cap} L.</span></div></div>`;
   }
-  const st = stepNow().id, R = calcCar(d.C, S);
+  const st = stepNow().id, R = calcCar(viewCar(), S);
   if (st === 'body') return `<div class="meter" style="max-width:420px"><small>▲ Karosseriekapazität</small><div class="mbar"><span>max.</span><div><i style="width:${bodyOf(d.C).cap / 7 * 100}%"></i></div><span>${bodyOf(d.C).cap} L.</span></div></div>`;
   if (st === 'safety') return meter('Sicherheit', R.safety, '🛡') + `<div class="meter"><small>Grundgewicht der Karosserie</small><div class="mbar"><span>800</span><div><i style="width:${clamp((bodyOf(d.C).w * OPT.material[d.C.material].w - 400) / 16, 0, 100)}%"></i></div><span>2000</span></div></div>`;
   if (['gear', 'chassis', 'tires'].includes(st)) return meter('Fahrverhalten', R.handling, '◉') + meter('Gelände', R.offroad, '▲');

@@ -55,7 +55,7 @@ const SPEC_DESC = {
   'Drehmoment':'Die Kraft, mit der der Motor dreht. Viel Drehmoment bei niedriger Drehzahl macht das Auto im Alltag kräftig und gut zum Ziehen.',
   'Motorvolumen':'Hubraum: das Volumen aller Zylinder zusammen. Mehr Hubraum = mehr Kraft, aber mehr Verbrauch und Gewicht. Die Karosserie bestimmt, wie viel hineinpasst.',
   'Wirtschaftlichkeit':'Wie effizient der Motor Kraftstoff in Leistung umwandelt. Höher = sparsamer.',
-  'Kraftstoffverbrauch':'Liter (bzw. kWh) auf 100 km. Wichtig für Haushalts- und Mittelklasse-Käufer und während Ölkrisen.',
+  'Verbrauch':'Liter (bzw. kWh) auf 100 km. Wichtig für Haushalts- und Mittelklasse-Käufer und während Ölkrisen.',
   'Zuverlässigkeit':'Wie selten das Auto kaputtgeht. Niedrige Werte kosten Garantie und Fans.',
   'Laufruhe':'Wie ruhig und vibrationsarm der Motor läuft. Wichtig für Komfort und Prestige.',
   'Emissionen':'Abgasausstoß in g/km. Liegt er über der Norm einer Region, darf das Auto dort nicht verkauft werden.',
@@ -95,6 +95,7 @@ function infoMetrics(o, obj) {
 }
 function infoMetList(o, obj) {
   if (o === 'eng') return ENG_MET;
+  if (!S.tech.w_market) return CAR_MET;
   return CAR_MET.concat((obj.cls || []).filter(Boolean).map(cid => ['cls_' + cid, 'Marktbewertung ' + CLASSES.find(c => c.id === cid).n, ' %', 1, 0]));
 }
 /* Unterschied zweier Zustände → {good:[…], bad:[…]} */
@@ -131,6 +132,17 @@ function infoModal(el) {
   const f = infoField(k) || {k, o:el.dataset.o || (d && d.mode === 'eng' ? 'eng' : 'car')}, o = f.o || el.dataset.o || 'car', obj = objOf(o);
   const title = {q:'Qualität', finish:'Lackart', morph:'Karosserie formen'}[k] || f.l || el.dataset.l || k, list = infoMetList(o, obj), base = infoMetrics(o, obj);
   let body = `<p class="idesc">${esc(DESC[k] || INFO[k] || 'Wirkt sich auf die Werte Ihres Fahrzeugs aus.')}</p>`;
+  const kw = knowOf(k), known = !kw || S.tech[kw.id];
+  if (!known) {
+    const kt = TECH.find(t => t.id === kw.id), c = researchCost(kt, S);
+    body += `<div class="iknow">🔒 <b>Genaue Auswirkungen noch unbekannt</b><br>Erforschen Sie <b>„Wissen: ${esc(kw.n)}“</b> unter <i>Forschung → Wissenswertes</i>, um zu sehen, was jede Variante verbessert ▲ oder verschlechtert ▼.<br><small>${c.yrs ? `Regulär ab ${kt.y} – vorziehbar für ⚗ ${num(c.rp)} + ${money(c.money)}` : `Kosten: ⚗ ${kt.rp}`}</small></div>`;
+    if (!f.s && !['q', 'morph', 'limits'].includes(k)) {
+      const L = k === 'finish' ? FINISHES : listOf(f), cur = k === 'seats' ? (obj.seats < 0 ? Math.min(1, L.length - 1) : obj.seats) : (obj[k] || 0);
+      body += `<h4>Varianten</h4><div class="ilist">${L.map((x, i) => i === cur ? `<div class="iopt cur"><b>✓ ${esc(x.n)}</b></div>` : (k === 'finish' ? x.y <= S.y : ok(x)) ? `<button class="iopt" data-a="infoPick" data-o="${o}" data-k="${k}" data-v="${i}"><b>${esc(x.n)}</b></button>` : `<div class="iopt lock"><b>🔒 ${esc(x.n)}</b></div>`).join('')}</div>`;
+    }
+    modal(`<h3>ⓘ ${esc(title)}</h3><div class="ibody">${body}</div><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
+    return;
+  }
   if (k === 'q') {
     const key = el.dataset.q, v = (obj.q || {})[key] || 0;
     const up = infoClone(obj); up.q = Object.assign({}, up.q, {[key]:Math.min(15, v + 5)});

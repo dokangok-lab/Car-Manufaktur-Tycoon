@@ -1,4 +1,10 @@
 # Changelog
+## 0.12.0 – 22.12.2026 – Wissenswertes, Scroll, Zoom
+- `KNOW` (15 Wissens-Techs, Kategorie „Wissenswertes“), Info-Fenster zeigen Auswirkungen erst nach Erforschung; `w_market` schaltet Marktbewertungs-Chips frei
+- `render()` behält Scrollpositionen (`scrollSnap`/`scrollRestore`), solange Bildschirm/Schritt gleich bleiben
+- Motor-Schritt: `viewCar()` rechnet alle Werte mit dem ausgewählten statt dem eingebauten Motor; Kennwert-Namen umbrechen statt abschneiden
+- Kein Doppeltipp-/Pinch-Zoom: viewport `maximum-scale=1`, `touch-action:manipulation`, `gesturestart` blockiert, Eingabefelder 16 px
+
 ## 0.11.0 – 22.12.2026 – Forschung vorziehen
 - `researchCost`: Punkte ×1,4^Jahre, Geld = rp·25.000·Teuerung·(1,55^Jahre − 1), max. 15 Jahre
 - `S.techEarly` verschiebt Jahresgrenzen zugehöriger Optionen (`avail`, `lockText`)
