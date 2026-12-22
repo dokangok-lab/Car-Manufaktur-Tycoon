@@ -423,7 +423,8 @@ const A = {
   chrome(el) { D().C.chrome = +el.dataset.v; render(); },
   randLook() { const C = D().C; C.color = {h:Math.floor(Math.random() * 360), s:Math.floor(Math.random() * 80), l:25 + Math.floor(Math.random() * 55)}; C.rimStyle = Math.floor(Math.random() * OPT.rim.length); render(); },
   specView() { UI.specView = (UI.specView + 1) % 3; const s = $('#specs'); if (s) s.innerHTML = specsHTML(); },
-  info(el) { toast(INFO[el.dataset.k] || 'Wirkt sich auf die Werte links aus – probieren Sie es aus!'); },
+  info(el) { if (el.dataset.k === 'limits') { modal(`<h3>ⓘ Belastungsgrenzen</h3><p class="idesc">${DESC.limits}</p><div class="btns"><button class="bp" data-a="closeModal">Verstanden</button></div>`); return; } infoModal(el); },
+  infoPick(el) { const obj = objOf(el.dataset.o); infoSetVal(obj, el.dataset.k, +el.dataset.v); if (typeof fixDraft === 'function') fixDraft(); modal(''); render(); blip(620, .04); },
   engSel(el) { const n = S.engines.filter(x => !x.hidden).length; UI.sel = clamp(UI.sel + +el.dataset.d, 0, n - 1); render(); },
   newEngine() {
     const t = [{k:'ice', n:'Motor', d:'Ein Motor, der mit Benzin oder Diesel läuft.', ok:true}, {k:'hyb', n:'Hybrid', d:'Verbrenner mit zusätzlichem Elektromotor: deutlich sparsamer.', ok:!!S.tech.e_hybrid, y:1997},

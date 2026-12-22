@@ -1,4 +1,9 @@
 # Changelog
+## 0.10.0 – 22.12.2026 – Info-Knöpfe
+- `info.js`: Info-Fenster für alle Optionen, Regler, Qualität, Karosserie formen, Lackart, Belastungsgrenzen
+- Vor-/Nachteile live berechnet (Vergleich mit Basisvariante und allen Varianten, Übernehmen per Antippen)
+- Erklärungen für alle Kennwerte und Testwerte
+
 ## 0.9.0 – 22.12.2026 – Ausstattungslinien, Layout
 - Ausstattungslinien (Trims) je Modell: gleiche Karosserie/Design, eigener Motor, Ausstattung, Klassen, Preis; Werkzeugkosten 25 %
 - Käuferaufteilung innerhalb eines Modells je Region × Klasse (beste Linie gewinnt, Ergänzung +30 % je weitere Linie)

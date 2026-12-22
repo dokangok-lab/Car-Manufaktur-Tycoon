@@ -174,33 +174,33 @@ function optCard(f) {
   const pos = av.indexOf(cur), dis = f.dis && f.dis();
   const nextLock = L.find((o, i) => i > cur && !ok(o));
   const lt = nextLock ? (nextLock.need ? 'braucht bessere Nockenwelle' : lockText(nextLock, S)) : '';
-  return `<div class="card"><button class="info" data-a="info" data-k="${f.k}">i</button><div class="l">${f.l}</div>
+  return `<div class="card"><button class="info" data-a="info" data-k="${f.k}" data-o="${f.o}" title="Info">i</button><div class="l">${f.l}</div>
 <div class="v ${dis ? 'lock' : ''}">${dis ? 'Nichts' : esc((L[cur] || L[0]).n)}</div>
 <div class="pager"><button data-a="opt" data-o="${f.o}" data-k="${f.k}" data-d="-1" ${pos <= 0 || dis ? 'disabled' : ''}>◂</button><span>${dis ? '1/1' : (pos + 1) + '/' + av.length}</span><button data-a="opt" data-o="${f.o}" data-k="${f.k}" data-d="1" ${pos >= av.length - 1 || dis ? 'disabled' : ''}>▸</button></div>
 ${lt && !dis ? `<div class="hint">🔒 ${esc(nextLock.n)} – ${esc(lt)}</div>` : ''}</div>`;
 }
 function sldCard(f) {
   const obj = objOf(f.o), v = obj[f.k], p = (v - f.min) / (f.max - f.min) * 100;
-  return `<div class="card"><button class="info" data-a="info" data-k="${f.k}">i</button><div class="slrow"><span>${f.l}</span><b id="sv_${f.k}">${f.fmt ? f.fmt(v) : v + (f.u || '')}</b></div>
+  return `<div class="card"><button class="info" data-a="info" data-k="${f.k}" data-o="${f.o}" title="Info">i</button><div class="slrow"><span>${f.l}</span><b id="sv_${f.k}">${f.fmt ? f.fmt(v) : v + (f.u || '')}</b></div>
 <div class="sl"><button data-a="sld" data-o="${f.o}" data-k="${f.k}" data-d="${-f.st}">−</button><input type="range" min="${f.min}" max="${f.max}" step="${f.st}" value="${v}" style="--p:${p}%" data-r="${f.o}.${f.k}"><button data-a="sld" data-o="${f.o}" data-k="${f.k}" data-d="${f.st}">+</button></div></div>`;
 }
 function morphCard(C) {
   if (!C.morph) C.morph = {};
   const M = [['len', 'Länge'], ['hgt', 'Höhe'], ['roof', 'Dachlinie (Stufe ↔ Fließheck)'], ['hood', 'Motorhaube'], ['clear', 'Bodenfreiheit']];
-  return `<div class="card mcard"><div class="slrow"><span>✎ Karosserie formen <small>(wie in Automation)</small></span><button class="bd" style="min-height:30px;padding:0 10px;font-size:12px" data-a="morphReset" title="Zurücksetzen">↺ Reset</button></div>
+  return `<div class="card mcard"><button class="info" data-a="info" data-k="morph" data-o="car" title="Info">i</button><div class="slrow"><span>✎ Karosserie formen <small>(wie in Automation)</small></span><button class="bd" style="min-height:30px;padding:0 10px;font-size:12px" data-a="morphReset" title="Zurücksetzen">↺ Reset</button></div>
 ${M.map(([k, n]) => { const v = C.morph[k] || 0; return `<div class="mrowm"><span>${n}</span><input type="range" min="-10" max="10" step="1" value="${v}" style="--p:${(v + 10) * 5}%" data-r="car.morph.${k}"><b id="sv_m${k}">${v > 0 ? '+' : ''}${v}</b></div>`; }).join('')}
 <div class="hint">Formänderungen wirken auf Luftwiderstand, Gewicht, Nutzwert, Fahrverhalten und Gelände.</div></div>`;
 }
 function qCard(o, key) {
   const obj = objOf(o); if (!obj.q) obj.q = {};
   const v = obj.q[key] || 0;
-  return `<div class="card qcard"><div class="slrow"><span>⚙ Qualität <small>(wie in Automation)</small></span><b id="sv_q">${v > 0 ? '+' : ''}${v}</b></div>
+  return `<div class="card qcard"><button class="info" data-a="info" data-k="q" data-q="${key}" data-o="${o}" title="Info">i</button><div class="slrow"><span>⚙ Qualität <small>(wie in Automation)</small></span><b id="sv_q">${v > 0 ? '+' : ''}${v}</b></div>
 <input type="range" min="-15" max="15" step="1" value="${v}" style="--p:${(v + 15) / 30 * 100}%" data-r="${o}.q.${key}"><div class="hint">Mehr Qualität verbessert die Werte, kostet aber mehr pro Stück.</div></div>`;
 }
 function limitsCard() {
   const e = calcEngine(D().E, S), L = e.limits, r = D().E.rpm; if (!L) return '';
   const row = (n, v) => `<span>${n}</span><b class="${r > v ? 'neg' : 'pos'}">${num(v)} U/Min</b>`;
-  return `<div class="card" id="limits"><div class="l">Belastungsgrenzen</div><div class="kv" style="margin-top:4px">${row('Kolben', L.piston)}${row('Pleuel', L.rod)}${row('Kurbelwelle', L.crank)}${row('Ventiltrieb', L.valve)}<span>Ihr Begrenzer</span><b>${num(r)} U/Min</b></div>
+  return `<div class="card" id="limits"><button class="info" data-a="info" data-k="limits" data-o="eng" title="Info">i</button><div class="l">Belastungsgrenzen</div><div class="kv" style="margin-top:4px">${row('Kolben', L.piston)}${row('Pleuel', L.rod)}${row('Kurbelwelle', L.crank)}${row('Ventiltrieb', L.valve)}<span>Ihr Begrenzer</span><b>${num(r)} U/Min</b></div>
 <div class="hint">${e.over ? '⚠ Begrenzer über der Grenze – der Motor wird unzuverlässig!' : 'Alles im grünen Bereich.'}</div></div>`;
 }
 const INFO = {
@@ -271,7 +271,7 @@ function specList() {
 function specsHTML() {
   const views = ['Spezifikationen', 'Leistungskurve', 'Marktbewertung'];
   let inner = '';
-  if (UI.specView === 0) inner = specList().map(r => `<div class="sp ${r[3] ? 'warn' : ''}"><i>${r[0]}</i><span>${r[1]}</span><b>${r[2]}</b></div>`).join('');
+  if (UI.specView === 0) inner = specList().map(r => `<div class="sp ${r[3] ? 'warn' : ''}" data-a="info" data-spec="${r[1]}" role="button"><i>${r[0]}</i><span>${r[1]} <u class="ii">i</u></span><b>${r[2]}</b></div>`).join('');
   else if (UI.specView === 1) inner = `<div class="box" style="padding:6px"><svg class="dyno" id="dyno" viewBox="0 0 300 220">${dynoSVG()}</svg></div><div class="sp"><i>━</i><span style="color:#ffb347">Leistung (PS)</span></div><div class="sp"><i>━</i><span style="color:#5fb0ff">Drehmoment (Nm)</span></div>`;
   else inner = marketHTML();
   return `<button class="sh" data-a="specView">⌄ ${views[UI.specView]} ⌄</button>${inner}`;
@@ -391,7 +391,7 @@ ${ce ? `<div class="kv" style="margin-top:8px"><span>Leistung</span><b>${Math.ro
 <div class="card"><div class="slrow"><span>Hauptfarbe – Farbton</span></div><input type="range" class="hue" min="0" max="360" value="${c.h}" data-r="car.color.h"></div>
 <div class="card"><div class="slrow"><span>Sättigung</span><b id="sv_cs">${c.s}%</b></div><input type="range" min="0" max="100" value="${c.s}" style="--p:${c.s}%" data-r="car.color.s"></div>
 <div class="card"><div class="slrow"><span>Helligkeit</span><b id="sv_cl">${c.l}%</b></div><input type="range" min="8" max="92" value="${c.l}" style="--p:${(c.l - 8) / 84 * 100}%" data-r="car.color.l"></div>
-<div class="card"><div class="l">Lackart</div><div class="pager fin">${FINISHES.map((f, i) => `<button class="${(C.finish || 0) === i ? 'chosen' : ''}" data-a="finishSet" data-v="${i}" ${f.y > S.y ? 'disabled' : ''}>${f.y > S.y ? '🔒 ' : ''}${f.n}</button>`).join('')}</div><div class="hint" style="font-size:13px;margin-top:6px">${FINISHES[C.finish || 0].d}${FINISHES[C.finish || 0].c ? ` · +${money(FINISHES[C.finish || 0].c * INF(S.y))} je Auto` : ''}</div></div>
+<div class="card"><button class="info" data-a="info" data-k="finish" data-o="car" title="Info">i</button><div class="l">Lackart</div><div class="pager fin">${FINISHES.map((f, i) => `<button class="${(C.finish || 0) === i ? 'chosen' : ''}" data-a="finishSet" data-v="${i}" ${f.y > S.y ? 'disabled' : ''}>${f.y > S.y ? '🔒 ' : ''}${f.n}</button>`).join('')}</div><div class="hint" style="font-size:13px;margin-top:6px">${FINISHES[C.finish || 0].d}${FINISHES[C.finish || 0].c ? ` · +${money(FINISHES[C.finish || 0].c * INF(S.y))} je Auto` : ''}</div></div>
 ${optCard({k:'rimStyle', l:'Felgendesign', o:'car'})}
 ${genOf(C).E.bump === 'chrome' ? `<div class="card"><div class="l">Chromteile</div><div class="pager"><button class="${C.chrome ? '' : 'chosen'}" data-a="chrome" data-v="0">Aus</button><button class="${C.chrome ? 'chosen' : ''}" data-a="chrome" data-v="1">An</button></div></div>
 <div class="card"><div class="l">Weißwandreifen</div><div class="pager"><button class="${C.ww ? '' : 'chosen'}" data-a="wwSet" data-v="0">Aus</button><button class="${C.ww ? 'chosen' : ''}" data-a="wwSet" data-v="1">An</button></div></div>` : ''}`;
@@ -410,7 +410,7 @@ ${optCard({k:'spoiler', l:'Spoiler', o:'car'})}<div class="card"><div class="hin
     }
     const rt = ratings(R);
     const T = [['Fahrbarkeit', R.drive], ['Sportlichkeit', rt.perf * .6 + rt.handling * .4], ['Komfort', R.comfort], ['Prestige', R.prestige], ['Sicherheit', R.safety], ['Praktikabilität', R.util], ['Nutzwert', R.nutz], ['Gelände', R.offroad], ['Zuverlässigkeit', R.rel], ['Sparsamkeit', rt.eco], ['Attraktivität', Math.min(100, R.att)]];
-    return segs + `<div class="card">${T.map(([n, v]) => `<div class="tbar"><span>${n}</span><div><i style="width:${clamp(v, 1, 100)}%;background:hsl(${clamp(v, 0, 100) * 1.2},70%,50%)"></i></div><b>${Math.round(v)}</b></div>`).join('')}</div>`;
+    return segs + `<div class="card">${T.map(([n, v]) => `<div class="tbar" data-a="info" data-spec="${n}" role="button"><span>${n} <u class="ii">i</u></span><div><i style="width:${clamp(v, 1, 100)}%;background:hsl(${clamp(v, 0, 100) * 1.2},70%,50%)"></i></div><b>${Math.round(v)}</b></div>`).join('')}</div>`;
   }
   if (st.id === 'efinal') return '';
   if (st.id === 'cls') return CLASSES.map(c => { const okc = !c.r || S.tech[c.r]; const top = Object.entries(c.w).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => ({price:'Preis', eco:'Verbrauch', rel:'Zuverlässigkeit', comfort:'Komfort', safety:'Sicherheit', util:'Nutzwert', perf:'Leistung', handling:'Fahrverhalten', offroad:'Gelände', prestige:'Prestige'}[k])).join(', ');

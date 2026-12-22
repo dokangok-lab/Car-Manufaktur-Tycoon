@@ -1,7 +1,14 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.10.0';
 const CHANGELOG = [
+  {v:'0.10.0', d:'22.12.2026', t:'Info-Knöpfe für alles', items:[
+    'Jede Einstellung hat einen ⓘ-Knopf: Was ist das, was bewirkt es?',
+    'Vorteile ▲ (grün) und Nachteile ▼ (rot) werden live aus Ihrem aktuellen Auto bzw. Motor berechnet',
+    'Liste aller Varianten mit ihren Vor- und Nachteilen gegenüber Ihrer Wahl – antippen zum Übernehmen',
+    'Schieberegler zeigen, was Erhöhen und Verringern bewirkt; Qualitätsregler zeigt +5 / −5',
+    'Werte links (Leistung, Verbrauch …) und Testwerte im Abschluss lassen sich antippen und erklären sich'
+  ]},
   {v:'0.9.0', d:'22.12.2026', t:'Ausstattungslinien und Layout-Überarbeitung', items:[
     'Neu: Ausstattungslinien – dasselbe Modell in mehreren Varianten (z. B. Basis, Comfort, Sport, Luxus) gleichzeitig verkaufen',
     'Eine neue Linie übernimmt Karosserie und Design; Motor, Getriebe, Fahrwerk, Ausstattung, Zielgruppe und Preis sind frei wählbar',

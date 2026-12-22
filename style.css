@@ -517,3 +517,21 @@ h3.sub{font-size:18px;text-transform:uppercase;margin:18px 0 8px}
 .trim .mrow{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px}
 @media (max-width:420px){.trim .mrow{grid-template-columns:1fr 1fr}.mfam .mrow button{font-size:12px}}
 .mcard button,.morph button{white-space:normal;min-width:0}
+
+/* v0.10 – Info-Fenster */
+.info{width:28px!important;height:28px!important;border-radius:50%!important;right:6px!important;top:6px!important;font-family:Georgia,serif;font-style:italic;font-size:15px!important;z-index:2;box-shadow:0 2px 6px #0006}
+.card{position:relative}.card>.l,.card>.slrow{padding-right:34px}
+.sp[data-spec]{cursor:pointer}.sp .ii{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#ffffff22;font-size:10px;font-style:italic;text-decoration:none;margin-left:4px;font-family:Georgia,serif;vertical-align:1px;opacity:.7}
+.ibody{max-height:min(62vh,560px);overflow-y:auto;text-align:left;padding-right:4px;-webkit-overflow-scrolling:touch}
+.idesc{font-size:15px;line-height:1.45;margin:0 0 10px}
+.icur{background:#ffffff10;border-radius:8px;padding:8px 10px;margin:6px 0}
+.ibody h4{margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}
+.ibody h4 small{text-transform:none;color:var(--dim);letter-spacing:0;font-weight:400}
+.ibody .pc{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}
+.ibody .pos{color:#6fdc8c}.ibody .neg{color:#ff7a6e}
+.ilist{display:flex;flex-direction:column;gap:6px}
+.iopt{display:block;width:100%;text-align:left;background:#ffffff0c;border:1px solid #ffffff22;border-radius:10px;padding:8px 10px;color:inherit;font:inherit;text-transform:none;letter-spacing:0;min-height:0}
+.iopt b{display:block;font-size:15px;margin-bottom:3px}.iopt small{color:var(--dim)}
+.iopt.cur{border-color:var(--gold);background:#e8a92514}.iopt.lock{opacity:.55}
+button.iopt:active{background:#ffffff1c}
+.tbar[data-spec]{cursor:pointer}

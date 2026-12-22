@@ -1,4 +1,4 @@
-# Autowerk Tycoon · v0.9.0
+# Autowerk Tycoon · v0.10.0
 
 Wirtschaftsspiel im Browser: Gründe 1970 deine eigene Autofirma, konstruiere Autos und Motoren bis ins Detail und verkaufe sie weltweit.
 Inspiriert von Car Company Tycoon (Ablauf) und Automation (Motorbau mit Bohrung, Hub, Nockenwelle, Turbo und Leistungskurve). Alle Grafiken, Namen und Texte sind eigene.
@@ -20,5 +20,5 @@ Spielstand: localStorage `autowerk.v1`.
 ## 3D-Ansicht (ab v0.7.0)
 Autos und Motoren werden mit three.js (r170, MIT-Lizenz, lokal in `vendor/`) in 3D gezeigt. Ohne WebGL fällt das Spiel automatisch auf die 2D-Zeichnung zurück.
 
-## Motorklang (ab v0.9.0)
+## Motorklang (ab v0.10.0)
 `engine-audio.js` erzeugt den Klang im Browser aus den Motordaten (keine Tonaufnahmen): Zündimpulse je Zylinder → Krümmer → Auspuff-Wellenleiter → Schalldämpfer, dazu Ansaugung, Turbo, Diesel-Nageln.
