@@ -5,7 +5,7 @@ const CHANGELOG = [
   {v:'0.11.0', d:'22.12.2026', t:'Forschung vorziehen', items:[
     'Technik aus der Zukunft lässt sich früher erforschen – bis zu 15 Jahre im Voraus',
     'Je Jahr Vorsprung kostet es 1,4-mal so viele Forschungspunkte, dazu Geld, das mit jedem Jahr stark steigt',
-    'Beispiel Luxusklasse (normal 100 Punkte, ab 1974) im Jahr 1970: 1 Jahr früher 140 Punkte + 1,4 Mio., 4 Jahre früher 384 Punkte + 12,6 Mio.',
+    'Beispiel Luxusklasse (normal 100 Punkte, ab 1974) im Jahr 1970: 1 Jahr früher 140 Punkte + 1,4 Mio., 4 Jahre früher 384 Punkte + 11,9 Mio.',
     'Zugehörige Teile (z. B. spätere Airbag- oder Motorvarianten) werden um dieselbe Zahl Jahre früher verfügbar',
     'Frühe Durchbrüche bringen zusätzliche Fans und eine Meldung „… Jahre vor der Konkurrenz“'
   ]},
