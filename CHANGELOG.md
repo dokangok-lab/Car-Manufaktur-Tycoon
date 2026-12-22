@@ -1,4 +1,9 @@
 # Changelog
+## 0.11.0 – 22.12.2026 – Forschung vorziehen
+- `researchCost`: Punkte ×1,4^Jahre, Geld = rp·25.000·Teuerung·(1,55^Jahre − 1), max. 15 Jahre
+- `S.techEarly` verschiebt Jahresgrenzen zugehöriger Optionen (`avail`, `lockText`)
+- Fans-Bonus und Meldung bei frühem Durchbruch
+
 ## 0.10.0 – 22.12.2026 – Info-Knöpfe
 - `info.js`: Info-Fenster für alle Optionen, Regler, Qualität, Karosserie formen, Lackart, Belastungsgrenzen
 - Vor-/Nachteile live berechnet (Vergleich mit Basisvariante und allen Varianten, Übernehmen per Antippen)

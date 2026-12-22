@@ -535,3 +535,5 @@ h3.sub{font-size:18px;text-transform:uppercase;margin:18px 0 8px}
 .iopt.cur{border-color:var(--gold);background:#e8a92514}.iopt.lock{opacity:.55}
 button.iopt:active{background:#ffffff1c}
 .tbar[data-spec]{cursor:pointer}
+.tile.early{border-color:#e8a92566}
+.tile.early b:first-child{color:var(--gold)}

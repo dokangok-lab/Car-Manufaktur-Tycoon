@@ -1,8 +1,15 @@
 /* Autowerk Tycoon – Berechnungen (Motor, Auto, Markt) */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const avail = (o, S) => !!o && (!o.y || S.y >= o.y) && (!o.r || (S.tech && S.tech[o.r]));
+const techEarly = (o, S) => o.r && S.tech && S.tech[o.r] && S.techEarly ? (S.techEarly[o.r] || 0) : 0;   // früh erforschte Technik schaltet zugehörige Teile ebenso früher frei
+const avail = (o, S) => !!o && (!o.y || S.y >= o.y - techEarly(o, S)) && (!o.r || (S.tech && S.tech[o.r]));
+/* Forschung vorziehen: je Jahr voraus ×1,4 Punkte, dazu Geld (×1,55 je Jahr), höchstens 15 Jahre */
+const RES_MAX_AHEAD = 15;
+function researchCost(t, S) {
+  const yrs = Math.max(0, t.y - S.y);
+  return {yrs, rp:Math.round(t.rp * Math.pow(1.4, yrs)), money:yrs ? Math.round(t.rp * 25000 * INF(S.y) * (Math.pow(1.55, yrs) - 1) / 1000) * 1000 : 0, tooFar:yrs > RES_MAX_AHEAD};
+}
 const lockText = (o, S) => {
-  if (o.y && S.y < o.y) return 'Ab ' + o.y;
+  if (o.y && S.y < o.y - techEarly(o, S)) return 'Ab ' + (o.y - techEarly(o, S));
   if (o.r && !(S.tech && S.tech[o.r])) { const t = TECH.find(x => x.id === o.r); return 'Forschung: ' + (t ? t.n : o.r); }
   return '';
 };

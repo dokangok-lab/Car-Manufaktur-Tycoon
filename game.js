@@ -101,11 +101,14 @@ ${m.status !== 'stopped' ? `<div class="mrow" style="flex-wrap:wrap"><button cla
 function pgResearch() {
   const cats = [...new Set(TECH.map(t => t.cat))], cur = UI.cat || cats[0];
   const rpm = rpPerMonth();
-  return `<h2>Forschung</h2><p>⚗ <b>${Math.floor(S.rp)}</b> Forschungspunkte · +${dec(rpm)} pro Monat. Mehr Punkte durch ein größeres Labor (Fabrik) und laufende Produktion.</p>
+  return `<h2>Forschung</h2><p>⚗ <b>${Math.floor(S.rp)}</b> Forschungspunkte · +${dec(rpm)} pro Monat. Mehr Punkte durch ein größeres Labor (Fabrik) und laufende Produktion.<br><small style="color:var(--dim)">⏩ Zukünftige Technik lässt sich vorziehen: je Jahr Vorsprung ×1,4 Punkte und zusätzlich Geld, das mit jedem Jahr stark steigt (bis zu ${RES_MAX_AHEAD} Jahre).</small></p>
 <div class="segs">${cats.map(c => `<button class="${c === cur ? 'on' : ''}" data-a="cat" data-v="${c}">${c}</button>`).join('')}</div>
-<div class="tiles">${TECH.filter(t => t.cat === cur).map(t => { const done = S.tech[t.id], early = t.y > S.y, can = !done && !early && S.rp >= t.rp;
-    return `<div class="tile ${done ? 'done' : early ? 'lock' : ''}"><b>${t.n}</b><small>${t.d}</small><div class="kv"><span>Kosten</span><b>⚗ ${t.rp}</b><span>Verfügbar</span><b>ab ${t.y}</b></div>
-${done ? '<span class="tag g">✓ Erforscht</span>' : early ? `<span class="tag">🔒 ab ${t.y}</span>` : `<button class="bp" data-a="research" data-v="${t.id}" ${can ? '' : 'disabled'}>Erforschen</button>`}</div>`; }).join('')}</div>`;
+<div class="tiles">${TECH.filter(t => t.cat === cur).map(t => {
+    const done = S.tech[t.id], k = researchCost(t, S), early = k.yrs > 0, canRp = S.rp >= k.rp, canM = S.money >= k.money, can = !done && !k.tooFar && canRp && canM;
+    const ear = done && S.techEarly && S.techEarly[t.id];
+    return `<div class="tile ${done ? 'done' : k.tooFar ? 'lock' : early ? 'early' : ''}"><b>${t.n}</b><small>${t.d}</small><div class="kv"><span>Verfügbar</span><b>ab ${t.y}</b>
+<span>Punkte</span><b class="${done || canRp ? '' : 'neg'}">⚗ ${num(done ? t.rp : k.rp)}${early && !done ? ` <small style="color:var(--dim)">(normal ${t.rp})</small>` : ''}</b>${early && !done && !k.tooFar ? `<span>Geld</span><b class="${canM ? '' : 'neg'}">${money(k.money)}</b>` : ''}</div>
+${done ? `<span class="tag g">✓ Erforscht${ear ? ` · ${ear} J. früher` : ''}</span>` : k.tooFar ? `<span class="tag">🔒 ab ${t.y - RES_MAX_AHEAD} vorziehbar</span>` : `<button class="${early ? 'bs' : 'bp'}" data-a="research" data-v="${t.id}" ${can ? '' : 'disabled'}>${early ? `⏩ ${k.yrs} ${k.yrs === 1 ? 'Jahr' : 'Jahre'} früher erforschen` : 'Erforschen'}</button>`}</div>`; }).join('')}</div>`;
 }
 const mktCost = c => c.cost * 1000 * INF(S.y) * (S.firm.job === 'mkt' ? .9 : 1) * (1 + (hqE(S).mkt || 0));
 function pgMarketing() {
@@ -501,7 +504,14 @@ const A = {
   speed(el) { S.speed = +el.dataset.v; render(); },
   speedCycle() { if (!S.firm.done) return; S.speed = (S.speed + 1) % 4; if (UI.scr === 'hub') render(); else liveRefresh(false); },
   cat(el) { UI.cat = el.dataset.v; render(); },
-  research(el) { const t = TECH.find(x => x.id === el.dataset.v); if (S.rp < t.rp) return; S.rp -= t.rp; S.tech[t.id] = 1; news('Erforscht: ' + t.n); toast('✓ ' + t.n + ' erforscht'); render(); blip(880, .12); },
+  research(el) {
+    const t = TECH.find(x => x.id === el.dataset.v), k = researchCost(t, S);
+    if (S.tech[t.id] || k.tooFar || S.rp < k.rp || S.money < k.money) return;
+    S.rp -= k.rp; S.money -= k.money; if (k.money) S.monthExtra = (S.monthExtra || 0) + k.money;
+    S.tech[t.id] = 1; if (k.yrs) { S.techEarly = S.techEarly || {}; S.techEarly[t.id] = k.yrs; S.fans += Math.round(k.yrs * 150 * Math.sqrt(t.rp / 20)); }
+    news(k.yrs ? `Durchbruch: ${t.n} – ${k.yrs} ${k.yrs === 1 ? 'Jahr' : 'Jahre'} vor der Konkurrenz!` : 'Erforscht: ' + t.n);
+    toast('✓ ' + t.n + ' erforscht' + (k.yrs ? ` (${k.yrs} J. früher)` : '')); render(); blip(880, .12);
+  },
   campaign(el) { const c = CAMPAIGNS.find(x => x.id === el.dataset.v), cost = mktCost(c); if (S.money < cost) return; S.money -= cost; S.monthExtra = (S.monthExtra || 0) + cost; S.campaigns.push({id:c.id, left:c.mo}); news('Kampagne gestartet: ' + c.n); render(); },
   buildPlant(el) {
     const p = PLANTS.find(x => x.id === el.dataset.v), c = facCost(p.cost);
