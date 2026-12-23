@@ -647,7 +647,10 @@ ${B.length ? '' : '<div class="hint">Noch kein Motor eingebaut – „Automatisc
   stopModel(el) { const m = S.models.find(x => x.id === +el.dataset.v); m.status = 'stopped'; m.order = m.made; m.auto = false; news(`„${m.name}“ wird eingestellt – Restbestand wird mit Rabatt verkauft.`); render(); },
   modelAuto(el) { const m = S.models.find(x => x.id === +el.dataset.v); m.auto = !m.auto; render(); },
   /* Menü */
-  changelog() { modal(`<h3>Neuigkeiten</h3>${CHANGELOG.map(c => `<p><b>Version ${c.v}</b> · ${c.d} – ${c.t}</p><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}<div class="btns"><button class="bp" data-a="closeModal">OK</button></div>`); },
+  changelog() {
+    const one = c => `<p><b>Version ${c.v}</b> · ${c.d} – ${c.t}</p><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
+    modal(`<h3>Neuigkeiten</h3>${CHANGELOG.slice(0, 5).map(one).join('')}${CHANGELOG.length > 5 ? `<details class="old"><summary>Ältere Versionen (${CHANGELOG.length - 5})</summary>${CHANGELOG.slice(5).map(one).join('')}</details>` : ''}<div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
+  },
   help() { modal(`<h3>So wird gespielt</h3><p>1. Firma gründen. 2. Auto bauen: Karosserie, Klasse, Sicherheit, Motor (eigene Motoren konstruieren!), Fahrwerk, Aussehen. 3. Regionen wählen, Preis festlegen, produzieren. 4. Im Büro läuft die Zeit: Verkäufe bringen Geld und Fans. Forschen Sie neue Technik, bauen Sie die Fabrik aus und bringen Sie neue Modelle, wenn die alten veralten.</p><p><b>Tipp:</b> Die Marktbewertung im Abschluss zeigt, wie gut Ihr Auto gegen die Konkurrenz ist. Abgasnormen beachten – ein Katalysator wird später Pflicht.</p><div class="btns"><button class="bp" data-a="closeModal">Los geht's</button></div>`); },
   settings() {
     const tmp = S || freshState(); if (!S) S = tmp;

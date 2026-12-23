@@ -1,7 +1,12 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.12.3';
+const APP_VERSION = '0.12.4';
 const CHANGELOG = [
+  {v:'0.12.4', d:'23.12.2026', t:'Neuigkeiten lassen sich wieder schließen', items:[
+    'Fenster haben oben ein ✕ und unten einen Knopf, die beim Scrollen immer sichtbar bleiben',
+    'Tippen neben das Fenster schließt es ebenfalls',
+    'Neuigkeiten zeigen die letzten 5 Versionen, ältere sind zum Aufklappen'
+  ]},
   {v:'0.12.3', d:'22.12.2026', t:'Preisregler, Lupe und Spielton', items:[
     'Verkaufspreis im Querformat einstellbar: Griff in der Mitte ziehen, sichtbare Reglerleiste oder − / ＋ (gedrückt halten = schneller)',
     'Marktpreis als gelber Strich auf der Reglerleiste (mit Verkaufsabteilung)',

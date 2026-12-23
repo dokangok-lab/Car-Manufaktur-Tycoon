@@ -1,4 +1,7 @@
 # Changelog
+## 0.12.4 – 23.12.2026 – Fenster schließen
+- `modal()`: ✕ oben, Knopfleiste unten fest, Schließen per Tippen daneben/Esc; Neuigkeiten gekürzt
+
 ## 0.12.3 – 22.12.2026 – Preisregler, Lupe, Spielton
 - Preis: eigene Zeigersteuerung (`#pknob`, `#ptrack`, `data-pstep`)
 - Kein stilles `<audio>` mehr, `audioSession.type = ambient`; im Hintergrund wird der Ton angehalten

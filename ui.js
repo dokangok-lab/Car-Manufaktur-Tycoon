@@ -84,7 +84,14 @@ function engineSound(on, E, rpm, thr, cut) {
 
 /* ---------- Kleine Bausteine ---------- */
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('#toast').appendChild(d); setTimeout(() => d.remove(), 2600); }
-function modal(html) { $('#modal').innerHTML = html ? `<div class="dlg">${html}</div>` : ''; }
+/* Jedes schließbare Fenster hat oben ein ✕; Tippen daneben und Esc schließen ebenfalls */
+function modal(html) {
+  const back = html ? (html.match(/data-a="(closeModal|nameBack)"/) || [])[1] : '';
+  $('#modal').innerHTML = html ? `<div class="dlg">${back ? `<button class="mx" data-a="${back}" aria-label="Schließen">✕</button>` : ''}${html}</div>` : '';
+}
+function modalOut() { const x = $('#modal .mx'); if (x) A[x.dataset.a](x); }
+document.addEventListener('click', e => { if (e.target.id === 'modal') modalOut(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') modalOut(); });
 function hud(small, big, back) {
   const st = S && S.firm && S.firm.done;
   return `<div class="hud">${back !== false ? `<button class="back" data-a="${back || 'back'}">←</button>` : ''}
