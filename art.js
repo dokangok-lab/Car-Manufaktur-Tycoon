@@ -385,6 +385,9 @@ const FLAGS = {
     + '<path d="M-1 -1 L24 20 L-1 41 M24 20 H61" stroke="#fff" stroke-width="13.3" fill="none" stroke-linejoin="miter"/><path d="M-1 -1 L24 20 L-1 41 M24 20 H61" stroke="#007749" stroke-width="8" fill="none"/>'
     + '<path d="M0 5 L17.6 20 L0 35Z" fill="#FFB81C"/><path d="M0 8.4 L13.6 20 L0 31.6Z" fill="#000"/>'},
   tr:{vb:'0 0 60 40', b:'<rect width="60" height="40" fill="#E30A17"/><circle cx="22.5" cy="20" r="10" fill="#fff"/><circle cx="25" cy="20" r="8" fill="#E30A17"/>' + `<path d="${starPts(35.2, 20, 5, 5, .38)}" fill="#fff" transform="rotate(-90 35.2 20)"/>`},
+  gb:{vb:'0 0 60 30', b:unionJack(60, 30)},
+  fr:{vb:'0 0 45 30', b:'<rect width="15" height="30" fill="#000091"/><rect x="15" width="15" height="30" fill="#fff"/><rect x="30" width="15" height="30" fill="#E1000F"/>'},
+  es:{vb:'0 0 45 30', b:'<rect width="45" height="30" fill="#AA151B"/><rect y="7.5" width="45" height="15" fill="#F1BF00"/>'},
   cn:{vb:'0 0 30 20', b:'<rect width="30" height="20" fill="#EE1C25"/>' + `<path d="${starPts(5, 5, 3)}" fill="#FFFF00"/>` + [[10, 2], [12, 4], [12, 7], [10, 9]].map(([x, y]) => `<path d="${starPts(x, y, 1)}" fill="#FFFF00"/>`).join('')},
   au:{vb:'0 0 60 30', b:'<rect width="60" height="30" fill="#012169"/>' + unionJack(30, 15) + `<path d="${starPts(15, 22.5, 4.2, 7, .45)}" fill="#fff"/>`
     + [[45, 25.2, 2.1], [37.5, 13.6, 2.1], [45, 5.4, 2.1], [51.5, 11.6, 2.1]].map(([x, y, r]) => `<path d="${starPts(x, y, r, 7, .45)}" fill="#fff"/>`).join('') + `<path d="${starPts(47.6, 15.6, 1.1, 5, .45)}" fill="#fff"/>`}
@@ -445,4 +448,4 @@ const LI = {
   sound:'M5 10v4h3l4.5 3.5v-11L8 10zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10', key:'M8 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 12h8.5M17 12v3M20 12v2', eye:'M3 12c2.4-4 5.4-6 9-6s6.6 2 9 6c-2.4 4-5.4 6-9 6s-6.6-2-9-6ZM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', copy:'M8 8h11v11H8zM5 16V5h11'
 };
 const LI_FILL = {play:1, ff:1, fff:1};
-const li = (n, c = '') => `<svg class="li ${c}" viewBox="0 0 24 24" aria-hidden="true" fill="${LI_FILL[n] ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${n === 'dots' ? 3 : LI_FILL[n] ? 1 : 1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${LI[n] || LI.dots}"/></svg>`;
+const li = (n, c = '') => `<svg class="li i-${n} ${c}" viewBox="0 0 24 24" aria-hidden="true" fill="${LI_FILL[n] ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${n === 'dots' ? 3 : LI_FILL[n] ? 1 : 1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${LI[n] || LI.dots}"/></svg>`;

@@ -1,7 +1,14 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.13.0';
+const APP_VERSION = '0.14.0';
 const CHANGELOG = [
+  {v:'0.14.0', d:'25.12.2026', t:'Zehn Sprachen', items:[
+    'Das ganze Spiel in Deutsch, Englisch, Türkisch, Französisch, Spanisch, Italienisch, Portugiesisch, Russisch, Japanisch und Arabisch',
+    'Texte sind für jede Sprache neu geschrieben, mit passenden Zahlen, Einheiten, Monaten und Namensvorschlägen',
+    'Arabisch läuft von rechts nach links, die Oberfläche ist gespiegelt',
+    'Wechsel jederzeit: Hauptmenü oder Einstellungen → Sprache; der Spielstand läuft weiter',
+    'Lange Titel und Zahlen passen sich auf kleinen Geräten automatisch an'
+  ]},
   {v:'0.13.0', d:'25.12.2026', t:'Neues Design und Tutorial', items:[
     'Komplett neue Oberfläche mit eigener Schrift und eigenen Symbolen, getrennt aufgebaut für Hochformat, Querformat, Tablet und Laptop',
     'Feste Navigation: unten auf dem Handy, links auf Tablet und Laptop',
@@ -554,7 +561,7 @@ const OPT = {
     {n:'Direkteinspritzung', k:'DI', r:'e_di', tq:1.12, eco:1.32, em:.68, c:330}
   ],
   fueltype:[
-    {n:'Normal', y:1900, tq:1, rel:0, run:1},
+    {n:'Normalbenzin', y:1900, tq:1, rel:0, run:1},
     {n:'Super', y:1900, tq:1.04, rel:-.01, run:1.05},
     {n:'Super Plus', y:1975, tq:1.07, rel:-.02, run:1.1},
     {n:'Diesel', y:1950, tq:.97, rel:.03, run:1.28, diesel:1}
@@ -571,13 +578,13 @@ const OPT = {
   ],
   tconf:[
     {n:'Klein (schnelles Ansprechen)', y:1900, boost:.2, lag:.7},
-    {n:'Mittel', y:1900, boost:.35, lag:1},
+    {n:'Mittelgroß', y:1900, boost:.35, lag:1},
     {n:'Groß (viel Druck)', y:1900, boost:.55, lag:1.5}
   ],
   tpreset:[
     {n:'Sparsam', y:1900, f:.75, rel:.02},
     {n:'Ausgewogen', y:1900, f:1, rel:0},
-    {n:'Leistung', y:1900, f:1.25, rel:-.05}
+    {n:'Leistungsstark', y:1900, f:1.25, rel:-.05}
   ],
   exhaust:[{n:'Einzel', y:1900, tq:1, c:0, noise:0},{n:'Doppel', y:1955, tq:1.03, c:80, noise:.04},{n:'Sportauspuff', y:1965, tq:1.05, c:160, noise:.08}],
   manifold:[{n:'Kurzer Gusseisenkrümmer', y:1900, tq:1, c:0},{n:'Rohrkrümmer', y:1960, tq:1.03, c:70},{n:'Fächerkrümmer', y:1970, tq:1.06, c:150}],
@@ -587,7 +594,7 @@ const OPT = {
     {n:'Automatik', r:'t_auto', eco:.9, comfort:.10, perf:.92, c:350, g:[3,4,5,6,8], gy:{5:1990,6:2000,8:2010}},
     {n:'Doppelkupplung', r:'t_dct', eco:1.04, comfort:.07, perf:1.08, c:800, g:[6,7], gy:{}}
   ],
-  diff:[{n:'Normal', y:1900, off:0, h:0, c:0},{n:'Sperrdifferenzial', r:'t_lsd', off:.12, h:.05, c:120},{n:'Aktives Differenzial', r:'t_lsd', y:2004, off:.15, h:.10, c:500}],
+  diff:[{n:'Offen', y:1900, off:0, h:0, c:0},{n:'Sperrdifferenzial', r:'t_lsd', off:.12, h:.05, c:120},{n:'Aktives Differenzial', r:'t_lsd', y:2004, off:.15, h:.10, c:500}],
   drive:[
     {n:'Hinterradantrieb', y:1900, h:.02, off:0, w:0, c:0, eco:1},
     {n:'Vorderradantrieb', y:1900, h:-.02, off:.02, w:-30, c:0, eco:1.03, util:.05},
@@ -595,7 +602,7 @@ const OPT = {
   ],
   assist:[{n:'Nichts', y:1900, h:0, s:0, c:0},{n:'ABS', r:'f_abs', h:.04, s:.08, c:300},{n:'ABS + ASR', r:'f_abs', y:1987, h:.06, s:.10, c:420},{n:'ESP', r:'f_esp', h:.10, s:.16, c:550}],
   susp:[
-    {n:'Normal', y:1900, h:0, comfort:0, off:.05, c:0},
+    {n:'Standard', y:1900, h:0, comfort:0, off:.05, c:0},
     {n:'Einzelradaufhängung', r:'f_ind', h:.10, comfort:.06, off:.03, c:220},
     {n:'Sportfahrwerk', r:'f_sport', h:.22, comfort:-.06, off:-.05, c:380},
     {n:'Geländefahrwerk', y:1900, h:-.06, comfort:.02, off:.20, c:260},

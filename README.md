@@ -1,4 +1,4 @@
-# Autowerk Tycoon · v0.13.0
+# Autowerk Tycoon · v0.14.0
 
 Wirtschaftsspiel im Browser: Gründe 1970 deine eigene Autofirma, konstruiere Autos und Motoren bis ins Detail und verkaufe sie weltweit.
 Inspiriert von Car Company Tycoon (Ablauf) und Automation (Motorbau mit Bohrung, Hub, Nockenwelle, Turbo und Leistungskurve). Alle Grafiken, Namen und Texte sind eigene.
@@ -10,6 +10,10 @@ Inspiriert von Car Company Tycoon (Ablauf) und Automation (Motorbau mit Bohrung,
 
 Dateien: index.html, style.css, data.js (Spieldaten), calc.js (Berechnungen), art.js (Zeichnungen), ui.js (Bildschirme), info.js (Erklärungen), tutorial.js (Einführung), game.js (Zeit, Büro, Seiten), fonts/ (Jost, OFL-Lizenz), manifest.webmanifest, sw.js, icons/.
 Spielstand: localStorage `autowerk.v1`, Tutorial-Status: `autowerk.tut`.
+
+## Sprachen (ab v0.14.0)
+Deutsch, English, Türkçe, Français, Español, Italiano, Português (Brasil), Русский, 日本語, العربية. Auswahl im Hauptmenü und in den Einstellungen, gespeichert in localStorage `autowerk.lang`; ohne Wahl gilt die Gerätesprache.
+Das Spiel rechnet mit den deutschen Texten, `i18n.js` zeigt sie übersetzt an. Wörterbücher: `lang/<code>.js`. Schlüssel: fester Text, `# Autos` (# = Zahl) oder `{0} von {1}`; Werte dürfen `‹Einzahl/Mehrzahl›` enthalten. Fehlt ein Eintrag, bleibt der Text deutsch.
 
 ## App-Symbole
 - iOS/iPadOS: `icons/apple-touch-icon*.png` (180/167/152/120)

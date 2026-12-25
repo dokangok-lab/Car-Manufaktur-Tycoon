@@ -135,7 +135,7 @@ function infoModal(el) {
   const kw = knowOf(k), known = !kw || S.tech[kw.id];
   if (!known) {
     const kt = TECH.find(t => t.id === kw.id), c = researchCost(kt, S);
-    body += `<div class="iknow">${li('lock')}<b>Genaue Auswirkungen noch unbekannt</b><br>Erforschen Sie <b>„Wissen: ${esc(kw.n)}“</b> unter <i>Forschung → Wissenswertes</i>, um zu sehen, was jede Variante verbessert ▲ oder verschlechtert ▼.<br><small>${c.yrs ? `Regulär ab ${kt.y} – vorziehbar für ${li('flask')}${num(c.rp)} + ${money(c.money)}` : `Kosten: ${li('flask')}${kt.rp}`}</small></div>`;
+    body += `<div class="iknow">${li('lock')}<b>Genaue Auswirkungen noch unbekannt</b><br><span data-rich>Erforschen Sie <b>„Wissen: ${esc(kw.n)}“</b> unter <i>Forschung → Wissenswertes</i>, um zu sehen, was jede Variante verbessert ▲ oder verschlechtert ▼.</span><br><small>${c.yrs ? `Regulär ab ${kt.y} – vorziehbar für ${li('flask')}${num(c.rp)} + ${money(c.money)}` : `Kosten: ${li('flask')}${kt.rp}`}</small></div>`;
     if (!f.s && !['q', 'morph', 'limits'].includes(k)) {
       const L = k === 'finish' ? FINISHES : listOf(f), cur = k === 'seats' ? (obj.seats < 0 ? Math.min(1, L.length - 1) : obj.seats) : (obj[k] || 0);
       body += `<h4>Varianten</h4><div class="ilist">${L.map((x, i) => i === cur ? `<div class="iopt cur"><b>✓ ${esc(x.n)}</b></div>` : (k === 'finish' ? x.y <= S.y : ok(x)) ? `<button class="iopt" data-a="infoPick" data-o="${o}" data-k="${k}" data-v="${i}"><b>${esc(x.n)}</b></button>` : `<div class="iopt lock"><b>${li('lock')}${esc(x.n)}</b></div>`).join('')}</div>`;

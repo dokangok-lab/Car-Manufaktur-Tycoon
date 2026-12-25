@@ -84,13 +84,13 @@ function engineSound(on, E, rpm, thr, cut) {
 
 /* ---------- Kleine Bausteine ---------- */
 function toast(t) {
-  const box = $('#toast'); if ([...box.children].some(c => c.textContent === t)) return;
-  const d = document.createElement('div'); d.textContent = t; box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 2800);
+  const box = $('#toast'); if ([...box.children].some(c => c._t === t)) return;
+  const d = document.createElement('div'); d._t = d.textContent = t; box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 2800);
 }
 /* Jedes schließbare Fenster hat oben ein ✕; Tippen daneben und Esc schließen ebenfalls */
 function modal(html) {
   const back = html ? (html.match(/data-a="(closeModal|nameBack)"/) || [])[1] : '';
-  $('#modal').innerHTML = html ? `<div class="dlg">${back ? `<button class="mx" data-a="${back}" aria-label="Schließen">✕</button>` : ''}${html}</div>` : '';
+  $('#modal').innerHTML = html ? `<div class="dlg">${back ? `<button class="mx" data-a="${back}" aria-label="Schließen">✕</button>` : ''}${html}</div>` : ''; TR.flush(); fit($('#modal'));
   if (typeof tutSync === 'function' && UI.scr !== 'menu') tutSync();
 }
 function modalOut() { const x = $('#modal .mx'); if (x) A[x.dataset.a](x); }
@@ -112,7 +112,19 @@ function hudStats() {
 function hudLive() {
   const put = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
   hudStats().forEach(([k, , , v]) => put('hv_' + k, v)); put('hv_date', `${MONTHS[S.m]} ${S.y}`);
+  const len = hudStats().map(x => x[3].length).join(); if (len !== hudLive.len) { hudLive.len = len; TR.flush(); fit(document, '.stat b'); }
 }
+/* Lange Wörter (andere Sprachen, kleine Geräte): Schrift so weit verkleinern, bis alles passt; Titel dürfen zweizeilig werden */
+const FIT = [['.crumb b', 10, 1], ['.crumb small', 10], ['.stat b', 10], ['.stat small', 9], ['.mainnav button', 9, 0, 'span'], ['#pedal b,#pedal small', 9.5], ['.btns button', 12], ['.m3 .bd', 11]];
+function fit(root = document, only) {
+  for (const [sel, min, two, sub] of FIT) if (!only || sel === only) for (const e of root.querySelectorAll(sel)) {
+    const x = sub ? e.querySelector(sub) : e; if (!x) continue; if (x.style.fontSize) x.style.fontSize = ''; e.classList.remove('two');
+    const over = () => e.scrollWidth > e.clientWidth + 1; if (!e.clientWidth || !over()) continue;
+    if (two && /\s/.test(e.textContent.trim())) { e.classList.add('two'); if (!over()) continue; }
+    let f = parseFloat(getComputedStyle(x).fontSize); while (f > min && over()) { f = Math.max(min, f - .75); x.style.fontSize = f + 'px'; }
+  }
+}
+addEventListener('resize', () => fit());
 /* Navigation: Handy unten, sonst links */
 const NAVS = [['hub', 'home', 'Büro'], ['models', 'car', 'Modelle'], ['research', 'flask', 'Forschung'], ['marketing', 'horn', 'Marketing'], ['factory', 'factory', 'Fabrik'], ['motorsport', 'flag', 'Motorsport'], ['finance', 'coins', 'Finanzen'], ['news', 'news', 'Nachrichten'], ['goals', 'target', 'Ziele']];
 const NAV_SCR = NAVS.map(n => n[0]);
@@ -141,7 +153,7 @@ function scrMenu() {
 <div class="mpanel"><div class="brand"><img src="icons/favicon.svg" alt="" width="64" height="64"><div><b>Autowerk</b><i>Tycoon</i></div></div>
 ${has ? `<button class="bp big2" data-a="continue">${li('play')}<span>Weiterspielen<small>${esc(s.firm.name)} · ${MONTHS[s.m]} ${s.y}</small></span></button><button class="bd" data-a="newGame">${li('plus')}Neues Spiel</button>` : `<button class="bp big2" data-a="newGame">${li('play')}<span>Neues Spiel<small>Firma gründen und loslegen</small></span></button>`}
 <div class="m3"><button class="bd" data-a="changelog">${li('news')}Neuigkeiten</button><button class="bd" data-a="settings">${li('gear')}Einstellungen</button><button class="bd" data-a="help">${li('book')}Anleitung</button></div>
-<small class="ver">Version ${APP_VERSION}</small></div></div></div>`;
+<div class="mfoot"><button class="langb" data-a="langs" data-nt aria-label="${tx('Sprache')}">${flagSVG(langNow()[2])}<span>${langNow()[1]}</span>${li('right')}</button><small class="ver">Version ${APP_VERSION}</small></div></div></div></div>`;
 }
 
 /* ---------- Gründung ---------- */
@@ -179,6 +191,7 @@ function scrWiz() {
 }
 
 /* ---------- Konstrukteur: Felder ---------- */
+const dcap = v => String(v).replace('.', ',');
 const D = () => S.draft;                                  // Entwurf {C, E, mode, step, page}
 function objOf(o) { return o === 'eng' ? D().E : o === 'logo' ? S.firm.logo : D().C; }
 function listOf(f) {
@@ -323,7 +336,7 @@ function specsHTML() {
   else if (UI.specView === 1) inner = `<div class="box dbox"><svg class="dyno" id="dyno" viewBox="0 0 300 220">${dynoSVG()}</svg><div class="leg"><span style="--c:#ffb84d">Leistung (PS)</span><span style="--c:#6bb6ff">Drehmoment (Nm)</span></div></div>`;
   else inner = `<div class="splist">${marketHTML()}</div>`;
   const se = D().mode !== 'eng' && stepNow().id === 'engine' ? selEngine() : null;
-  const note = se ? `<div class="spnote">Werte mit <b>${esc(se.name)}</b>${se.id === D().C.engine ? ' · eingebaut' : ' · noch nicht eingebaut'}</div>` : '';
+  const note = se ? `<div class="spnote" data-rich>Werte mit <b>${esc(se.name)}</b>${se.id === D().C.engine ? ' · eingebaut' : ' · noch nicht eingebaut'}</div>` : '';
   return `<div class="segs3">${views.map((t, i) => `<button class="${UI.specView === i ? 'on' : ''}" data-a="specTab" data-v="${i}">${t}</button>`).join('')}</div>${note}${inner}`;
 }
 function curEngineData() { const d = D(); if (d.mode === 'eng') return d.E; const e = S.engines.find(x => x.id === viewCar().engine); return e ? e.d : null; }
@@ -359,10 +372,10 @@ function metersHTML() {
   if (d.mode === 'eng') {
     const e = calcEngine(d.E, S), b = bodyOf(d.C);
     if (e.kind === 'ev') return '';
-    return bar('box', 'Platz in der Karosserie', `${dec(e.disp, 2)} von ${b.cap} l`, e.disp / b.cap * 100, e.disp > b.cap);
+    return bar('box', 'Platz in der Karosserie', `${dec(e.disp, 2)} von ${dcap(b.cap)} l`, e.disp / b.cap * 100, e.disp > b.cap);
   }
   const st = stepNow().id, R = calcCar(viewCar(), S);
-  if (st === 'body') return bar('box', 'Platz für den Motor', `bis ${bodyOf(d.C).cap} l`, bodyOf(d.C).cap / 7 * 100);
+  if (st === 'body') return bar('box', 'Platz für den Motor', `bis ${dcap(bodyOf(d.C).cap)} l`, bodyOf(d.C).cap / 7 * 100);
   if (st === 'safety') return meter('Sicherheit', R.safety, 'shield') + bar('weight', 'Gewicht', `${num(Math.round(R.kg))} kg`, (bodyOf(d.C).w * OPT.material[d.C.material].w - 400) / 16);
   if (['gear', 'chassis', 'tires'].includes(st)) return meter('Fahrverhalten', R.handling, 'wheel') + meter('Gelände', R.offroad, 'hill');
   if (st === 'look') return meter('Attraktivität', R.att, 'star');
@@ -426,7 +439,7 @@ function optsInner() {
     const ageY = Math.max(0, S.y - g.y), att = Math.round(clamp(106 - ageY * 3.2, 40, 120));
     return `${head('Karosserie', `${BODIES.filter(x => x.y <= S.y).length} von ${BODIES.length} verfügbar`)}<div class="bgal">${gal}</div>
 ${head('Design', b.n)}<div class="gstrip">${gstrip}</div>
-<div class="card facts f4"><div><small>Attraktivität</small><b class="${att >= 90 ? 'pos' : att < 70 ? 'neg' : ''}">${att} %</b></div><div><small>Motor bis</small><b>${b.cap} l</b></div><div><small>Sitze</small><b>${b.seats.join('/')}</b></div><div><small>Nutzwert</small><b>${Math.round(b.u * 100)} %</b></div></div>
+<div class="card facts f4"><div><small>Attraktivität</small><b class="${att >= 90 ? 'pos' : att < 70 ? 'neg' : ''}">${att} %</b></div><div><small>Motor bis</small><b>${dcap(b.cap)} l</b></div><div><small>Sitze</small><b>${b.seats.join('/')}</b></div><div><small>Nutzwert</small><b>${Math.round(b.u * 100)} %</b></div></div>
 <p class="note">Neue Designs verkaufen sich besser. Ältere kosten weniger Werkzeug, veralten aber schneller.</p>
 ${head('Form anpassen')}${morphCard(C)}`;
   }

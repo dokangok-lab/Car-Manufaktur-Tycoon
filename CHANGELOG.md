@@ -1,4 +1,10 @@
 # Changelog
+## 0.14.0 – 25.12.2026 – Zehn Sprachen
+- `i18n.js` (Anzeigeschicht) + `lang/en|tr|fr|es|it|pt|ru|ja|ar.js`, je 1.259 Texte, neu geschrieben statt wörtlich übersetzt
+- Zahlen, Einheiten, Prozent, Monate, Mehrzahl und Namenslisten je Sprache; Japanisch zählt in 万/億; Arabisch gespiegelt (`dir=rtl`)
+- `fit()` verkleinert zu lange Titel, Kennzahlen und Knöpfe
+- Flaggen für Großbritannien, Frankreich und Spanien, kyrillische Schrift in `fonts/`
+
 ## 0.13.0 – 25.12.2026 – Neues Design und Tutorial
 - `style.css`, `ui.js`, `game.js` neu aufgebaut; `html[data-lay]` = p/l/t/w (Handy hoch, Handy quer, Tablet, Laptop)
 - Navigation (`navBar`), „Nächster Schritt“ (`nextStep`), Aktionsleiste (`.abar`), Schritt-Reiter antippbar, Wertänderung je Schritt (`specDeltas`)

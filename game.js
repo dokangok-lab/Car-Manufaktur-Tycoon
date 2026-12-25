@@ -21,8 +21,8 @@ const uid = () => S.nextId++;
 /* Motorkürzel wird immer aus dem eingebauten Motor gebildet; C.badge = Schreibweise (0…2), -1 = ohne, -2 = eigener Text (C.badgeTxt) */
 function engBadges(E) {
   if (!E) return [];
-  const e = calcEngine(E, S), ps = Math.round(e.peakP) + ' PS';
-  if (e.kind === 'ev') return [Math.round(E.evkw) + ' kW', ps, 'Elektro'];
+  const e = calcEngine(E, S), ps = Math.round(e.peakP) + ' ' + tx('PS');
+  if (e.kind === 'ev') return [Math.round(E.evkw) + ' kW', ps, tx('Elektro')];
   const v = e.disp.toFixed(1), t = (E.turbo ? 'T' : '') + ((OPT.fueltype[E.fueltype] || {}).diesel ? 'D' : '') + (E.kind === 'hyb' ? 'H' : '');
   return [v + 'L', t ? v + t : v, ps];
 }
@@ -62,7 +62,7 @@ function fixNames() {
 function viewKey() { const d = S && S.draft; return UI.scr + '|' + (UI.scr === 'des' && d ? d.mode + ':' + d.step + ':' + (d.page || 0) : '') + '|' + (UI.cat || ''); }
 function scrollSnap() {
   const out = {win:window.scrollY, els:[]};
-  document.querySelectorAll('#app *').forEach((el, i) => { if (el.scrollTop > 0 || el.scrollLeft > 0) out.els.push({k:(el.id ? '#' + el.id : '') + '.' + el.className + '@' + [...el.parentNode.children].indexOf(el), t:el.scrollTop, l:el.scrollLeft}); });
+  document.querySelectorAll('#app *').forEach((el, i) => { if (el.scrollTop > 0 || el.scrollLeft) out.els.push({k:(el.id ? '#' + el.id : '') + '.' + el.className + '@' + [...el.parentNode.children].indexOf(el), t:el.scrollTop, l:el.scrollLeft}); });
   return out;
 }
 function scrollRestore(sn) {
@@ -89,7 +89,7 @@ function render() {
   else if (UI.scr === 'prod') h = scrProduction();
   else if (UI.scr === 'hub') h = scrHub();
   else h = scrPage(UI.scr);
-  $('#app').innerHTML = h;
+  $('#app').innerHTML = h; TR.flush(); fit($('#app'));
   if (keep) scrollRestore(keep);
   if (UI.scr === 'des') mount3D();
   if (UI.scr === 'des' && stepNow().id === 'efinal') bindPedal();
@@ -108,7 +108,7 @@ function prodBox() {
 }
 function salesBox() {
   const h = S.hist.slice(-12), max = Math.max(1, ...h.map(x => x.sales)), last = h[h.length - 1];
-  const bars = h.map(x => `<div title="${MONTHS[x.m]} ${x.y}: ${num(x.sales)}"><i class="${x.profit >= 0 ? '' : 'lo'}" style="height:${Math.max(2, x.sales / max * 100)}%"></i><small>${MONTHS[x.m][0]}</small></div>`).join('');
+  const bars = h.map(x => `<div title="${MONTHS[x.m]} ${x.y}: ${num(x.sales)}"><i class="${x.profit >= 0 ? '' : 'lo'}" style="height:${Math.max(2, x.sales / max * 100)}%"></i><small>${['ja', 'ar'].includes(TR.code) ? x.m + 1 : tx(MONTHS[x.m])[0]}</small></div>`).join('');
   const onSale = S.models.filter(m => m.status !== 'stopped').slice().reverse();
   const g = GOALS.find(x => x.id === S.firm.goal), [v, m, t] = goalProg(S.firm.goal), p = clamp(v / m, 0, 1);
   return `<section class="box"><h3>${li('pie')}Verkäufe<small>${last ? `${MONTHS[last.m]} ${last.y}` : ''}</small></h3>${last ? `<div class="facts f3 bare"><div><small>Autos</small><b>${num(last.sales)}</b></div><div><small>Umsatz</small><b>${money(last.rev)}</b></div><div><small>Gewinn</small><b class="${last.profit < 0 ? 'neg' : 'pos'}">${money(last.profit)}</b></div></div><div class="bars">${bars}</div>` : '<p class="note">Sobald das erste Auto verkauft ist, sehen Sie hier Ihre Zahlen.</p>'}</section>
@@ -389,7 +389,7 @@ function startDraft(C) {
 function stepEnter() {
   const st = stepNow().id, s = S.seen;
   const msgs = {cls:'Legen Sie eine oder zwei Klassenkarten in die Felder. Die Klasse bestimmt, welche Käufer das Auto ansprechen soll.', safety:'Jetzt zur Sicherheit. Bessere Materialien und Airbags schützen die Insassen.',
-    engine:'Ohne Motor fährt nichts. Erstellen Sie einen neuen Motor oder nehmen Sie einen vorhandenen.', family:'Hier konstruieren Sie den Motor – vom Block bis zum Auspuff. Mit dem Qualitätsregler machen Sie jeden Bereich besser oder billiger. Links sehen Sie live die Werte, ein Tipp auf „Spezifikationen“ zeigt die Leistungskurve.',
+    engine:'Ohne Motor fährt nichts. Erstellen Sie einen neuen Motor oder nehmen Sie einen vorhandenen.', family:'Hier konstruieren Sie den Motor – vom Block bis zum Auspuff. Mit dem Qualitätsregler machen Sie jeden Bereich besser oder billiger. Links sehen Sie live die Werte, ein Tipp auf „Leistung“ zeigt die Leistungskurve.',
     gear:'Getriebe und Antrieb bestimmen Fahrverhalten und Geländetauglichkeit.', tires:'Jeder Reifenhersteller hat Stärken und Schwächen.', look:'Jetzt das Aussehen – die Farbe beeinflusst die Attraktivität.', final:'Fast fertig! Prüfen Sie die Marktbewertung: Über 100 % sind Sie besser als die Konkurrenz.'};
   if (msgs[st] && !s['st_' + st] && !tutDone()) { s['st_' + st] = 1; say(msgs[st]); }
   if (st === 'crash') { const R = calcCar(D().C, S); say(R.stars < 1 ? 'Beim nächsten Mal sollten stärkere Karosseriematerialien verwendet werden.' : R.stars < 2.5 ? 'Ordentlich, aber da geht noch mehr.' : 'Hervorragende Sicherheitswerte!', true); }
@@ -681,20 +681,27 @@ ${B.length ? '' : '<div class="hint">Noch kein Motor eingebaut – „Automatisc
   modelAuto(el) { const m = S.models.find(x => x.id === +el.dataset.v); m.auto = !m.auto; render(); },
   /* Menü */
   changelog() {
+    if (TR.L) { modal(`<h3>Neuigkeiten</h3><div data-nt>${TR.L.news.map(c => `<p><b>${c.v}</b> – ${c.t}</p><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`); return; }
     const one = c => `<p><b>Version ${c.v}</b> · ${c.d} – ${c.t}</p><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
     modal(`<h3>Neuigkeiten</h3>${CHANGELOG.slice(0, 5).map(one).join('')}${CHANGELOG.length > 5 ? `<details class="old"><summary>Ältere Versionen (${CHANGELOG.length - 5})</summary>${CHANGELOG.slice(5).map(one).join('')}</details>` : ''}<div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
   },
   help() { modal(`<h3>Anleitung</h3><ol class="how"><li><b>Firma gründen</b>Name, Logo, Hauptsitz und Ziel wählen.</li><li><b>Auto bauen</b>Karosserie, Käufergruppe, eigener Motor, Fahrwerk und Aussehen.</li><li><b>Verkaufen</b>Regionen wählen, Preis festlegen, Produktion starten.</li><li><b>Wachsen</b>Im Büro läuft die Zeit. Verkäufe bringen Geld und Fans, Forschung bringt neue Technik.</li></ol><p><b>Tipp:</b> Im Abschluss zeigt „Zielgruppen“, wie gut Ihr Auto gegen die Konkurrenz ist. Achten Sie auf Abgasnormen – ein Katalysator wird später Pflicht.</p><div class="btns"><button class="bd" data-a="tutRestart">Tutorial ansehen</button><button class="bp" data-a="closeModal">Verstanden</button></div>`); },
   tutRestart() { tutRestart(); },
+  /* Sprache */
+  langs() { modal(`<h3>Sprache</h3><div class="langs" data-nt>${LANG_LIST.map(([c, n, f]) => `<button class="lang ${c === TR.code ? 'on' : ''}" data-a="langSet" data-v="${c}" lang="${c}" dir="${c === 'ar' ? 'rtl' : 'ltr'}">${flagSVG(f)}<span>${n}</span></button>`).join('')}</div><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`); },
+  langSet(el) {
+    const c = el.dataset.v; if (c === TR.code) { modal(''); return; }
+    TR.set(c).then(r => { if (r !== c) { toast('Diese Sprache konnte nicht geladen werden.'); return; } TR.keep(c); T.ch = null; if (S && UI.scr === 'wiz' && UI.step === 0) S.firm.name = FIRM_NAMES[Math.floor(Math.random() * FIRM_NAMES.length)]; $('#toast').innerHTML = ''; $('#tut').innerHTML = ''; modal(''); render(); });
+  },
   settings() {
     const tmp = S || freshState(); if (!S) S = tmp;
-    modal(`<h3>Einstellungen</h3><div class="row"><span class="grow">Ton</span><button class="${S.opt.mute ? 'bd' : 'bp'}" style="min-height:36px" data-a="mute">${S.opt.mute ? 'Aus' : 'An'}</button></div><div class="row"><span class="grow">Ton prüfen</span><button class="bs" style="min-height:36px" data-a="soundTest">Ton testen</button></div>
+    modal(`<h3>Einstellungen</h3><div class="row"><span class="grow">Sprache</span><button class="bd langb" data-a="langs" data-nt>${flagSVG(langNow()[2])}<span>${langNow()[1]}</span></button></div><div class="row"><span class="grow">Ton</span><button class="${S.opt.mute ? 'bd' : 'bp'}" style="min-height:36px" data-a="mute">${S.opt.mute ? 'Aus' : 'An'}</button></div><div class="row"><span class="grow">Ton prüfen</span><button class="bs" style="min-height:36px" data-a="soundTest">Ton testen</button></div>
 <div class="row"><span class="grow">Spielstand kopieren (Sicherung)</span><button class="bd" style="min-height:36px" data-a="exportSave">Kopieren</button></div>
 <div class="row" style="flex-wrap:wrap"><span class="grow">Spielstand einfügen</span><textarea id="imp" rows="2" style="width:100%;background:#0b1430;color:#fff;border:1px solid #33456f" placeholder="Sicherung hier einfügen"></textarea><button class="bd" style="min-height:36px" data-a="importSave">Laden</button></div>
 <div class="row"><span class="grow">Tutorial${tutDone() ? '<small>abgeschlossen</small>' : ''}</span><button class="bd" style="min-height:36px" data-a="tutRestart">Noch einmal ansehen</button></div>
 <p style="color:var(--dim)">Version ${APP_VERSION}</p><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
   },
-  soundTest() { actx(); blip(523, .18, .12); setTimeout(() => blip(784, .25, .12), 180); toast(SND.ctx ? 'Audio: ' + SND.ctx.state + (navigator.audioSession ? ' · Spielton (folgt dem Lautlos-Schalter)' : '') : 'Audio wird von diesem Browser nicht unterstützt'); },
+  soundTest() { actx(); blip(523, .18, .12); setTimeout(() => blip(784, .25, .12), 180); toast(SND.ctx ? 'Testton gespielt. Nichts gehört? Lautstärke und Lautlos-Schalter prüfen.' : 'Audio wird von diesem Browser nicht unterstützt'); },
   mute() { S.opt.mute = !S.opt.mute; save(); A.settings(); },
   exportSave() { const r = loadRaw(); if (!r) { toast('Noch kein Spielstand'); return; } navigator.clipboard.writeText(r).then(() => toast('In die Zwischenablage kopiert'), () => toast('Kopieren nicht erlaubt')); },
   importSave() { try { const s = JSON.parse($('#imp').value); if (!s.firm) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); modal(''); A.continue(); } catch (e) { toast('Ungültige Sicherung'); } }
@@ -787,7 +794,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id
     try { fixNames(); } catch (e) {}
     try { render(); } catch (e) { UI.scr = 'menu'; render(); }
   };
-  if (hot) { hot.snapshot(() => ({s:S, ui:{scr:UI.scr, step:UI.step, sel:UI.sel}})); hot.ready ? hot.ready(start) : start(hot.data); }
-  else start(null);
+  const go1 = data => TR.set(TR.pick()).then(() => start(data));
+  if (hot) { hot.snapshot(() => ({s:S, ui:{scr:UI.scr, step:UI.step, sel:UI.sel}})); hot.ready ? hot.ready(go1) : go1(hot.data); }
+  else go1(null);
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.includes('claude')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

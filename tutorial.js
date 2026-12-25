@@ -81,7 +81,7 @@ function tutDraw() {
   box.innerHTML = `${el ? '<div class="tdim"></div><div class="tdim"></div><div class="tdim"></div><div class="tdim"></div><div class="thole"></div>' + (st.act ? '' : '<div class="tcatch"></div>') : '<div class="tdim" style="inset:0"></div>'}
 <div class="tcard" role="dialog" aria-live="polite"><div class="tt"><span class="ava">${av}</span><div><b>${st.t}</b><p>${st.d}</p>${st.act ? `<span class="tw">${st.act}</span>` : ''}</div></div>
 <div class="tb">${T.end ? '<span class="tp"></span>' : `<button class="ts" data-t="skip">Tutorial beenden</button><span class="tp">${many ? T.L.map((_, i) => `<i class="${i === T.i ? 'on' : ''}"></i>`).join('') : ''}</span>`}${st.act ? '' : `<button class="bp" data-t="next">${st.btn || 'Weiter'}</button>`}</div></div>`;
-  tutPlace();
+  TR.flush(); tutPlace();
 }
 function tutPlace() {
   const box = $('#tut'), card = box.querySelector('.tcard'); if (!card) return;
