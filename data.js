@@ -1,7 +1,17 @@
 /* Autowerk Tycoon – Spieldaten
    y = ab welchem Jahr verfügbar, r = nötige Forschung (id aus TECH) */
-const APP_VERSION = '0.12.4';
+const APP_VERSION = '0.13.0';
 const CHANGELOG = [
+  {v:'0.13.0', d:'25.12.2026', t:'Neues Design und Tutorial', items:[
+    'Komplett neue Oberfläche mit eigener Schrift und eigenen Symbolen, getrennt aufgebaut für Hochformat, Querformat, Tablet und Laptop',
+    'Feste Navigation: unten auf dem Handy, links auf Tablet und Laptop',
+    'Büro zeigt Ihr neuestes Auto und den nächsten sinnvollen Schritt',
+    'Autobau: „Weiter“ und Kosten immer sichtbar, fertige Schritte direkt antippbar',
+    'Werte zeigen sofort in Grün oder Rot, was sich im Schritt geändert hat',
+    'Farbfelder für den Lack; Farben im 3D-Modell stimmen jetzt mit der Auswahl überein',
+    'Angefangenes Auto später weiterbauen',
+    'Tutorial mit Max Berger durch das erste Auto – erscheint nur einmal, in den Einstellungen wieder aufrufbar'
+  ]},
   {v:'0.12.4', d:'23.12.2026', t:'Neuigkeiten lassen sich wieder schließen', items:[
     'Fenster haben oben ein ✕ und unten einen Knopf, die beim Scrollen immer sichtbar bleiben',
     'Tippen neben das Fenster schließt es ebenfalls',

@@ -66,7 +66,7 @@ function clearRoot() {
 /* ---------- Materialien ---------- */
 const M = {};
 function mats(col, finish) {
-  const c = new THREE.Color().setHSL(col.h / 360, col.s / 100, col.l / 100);
+  const c = new THREE.Color().setHSL(col.h / 360, col.s / 100, col.l / 100, THREE.SRGBColorSpace);
   const f = finish || 0;           // 0 Uni, 1 Metallic, 2 Perleffekt, 3 Matt
   M.paint = new THREE.MeshPhysicalMaterial({color:c, metalness:[0.05, 0.4, 0.3, 0.05][f], roughness:[0.38, 0.33, 0.25, 0.8][f], clearcoat:f === 3 ? 0 : 1, clearcoatRoughness:0.06,
     sheen:f === 2 ? 1 : 0, sheenColor:new THREE.Color().setHSL(((col.h + 40) % 360) / 360, 0.6, 0.7), iridescence:f === 2 ? 0.4 : 0});

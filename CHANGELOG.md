@@ -1,4 +1,12 @@
 # Changelog
+## 0.13.0 – 25.12.2026 – Neues Design und Tutorial
+- `style.css`, `ui.js`, `game.js` neu aufgebaut; `html[data-lay]` = p/l/t/w (Handy hoch, Handy quer, Tablet, Laptop)
+- Navigation (`navBar`), „Nächster Schritt“ (`nextStep`), Aktionsleiste (`.abar`), Schritt-Reiter antippbar, Wertänderung je Schritt (`specDeltas`)
+- Eigene Liniensymbole (`li()` in art.js) statt Emojis, Schrift Jost lokal in `fonts/`
+- `tutorial.js`: 12 Kapitel, jedes erscheint nur einmal (`autowerk.tut`)
+- Entwurf fortsetzen; einzige Käufergruppe lässt sich nicht mehr versehentlich abwählen
+- 3D-Lackfarben im richtigen Farbraum (sRGB)
+
 ## 0.12.4 – 23.12.2026 – Fenster schließen
 - `modal()`: ✕ oben, Knopfleiste unten fest, Schließen per Tippen daneben/Esc; Neuigkeiten gekürzt
 

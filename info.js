@@ -126,21 +126,21 @@ function infoModal(el) {
   /* Werte in der linken Liste */
   if (el.dataset.spec) {
     const n = el.dataset.spec;
-    modal(`<h3>ⓘ ${esc(n)}</h3><p>${esc(SPEC_DESC[n] || 'Ein Kennwert Ihres Fahrzeugs.')}</p><div class="btns"><button class="bp" data-a="closeModal">Verstanden</button></div>`);
+    modal(`<h3>${esc(n)}</h3><p>${esc(SPEC_DESC[n] || 'Ein Kennwert Ihres Fahrzeugs.')}</p><div class="btns"><button class="bp" data-a="closeModal">Verstanden</button></div>`);
     return;
   }
   const f = infoField(k) || {k, o:el.dataset.o || (d && d.mode === 'eng' ? 'eng' : 'car')}, o = f.o || el.dataset.o || 'car', obj = objOf(o);
-  const title = {q:'Qualität', finish:'Lackart', morph:'Karosserie formen'}[k] || f.l || el.dataset.l || k, list = infoMetList(o, obj), base = infoMetrics(o, obj);
+  const title = {q:'Qualität', finish:'Lackart', morph:'Karosserie formen'}[k] || f.l || el.dataset.l || ((el.closest('.card') || document.body).querySelector('.l,.slrow span') || {firstChild:{textContent:k}}).firstChild.textContent, list = infoMetList(o, obj), base = infoMetrics(o, obj);
   let body = `<p class="idesc">${esc(DESC[k] || INFO[k] || 'Wirkt sich auf die Werte Ihres Fahrzeugs aus.')}</p>`;
   const kw = knowOf(k), known = !kw || S.tech[kw.id];
   if (!known) {
     const kt = TECH.find(t => t.id === kw.id), c = researchCost(kt, S);
-    body += `<div class="iknow">🔒 <b>Genaue Auswirkungen noch unbekannt</b><br>Erforschen Sie <b>„Wissen: ${esc(kw.n)}“</b> unter <i>Forschung → Wissenswertes</i>, um zu sehen, was jede Variante verbessert ▲ oder verschlechtert ▼.<br><small>${c.yrs ? `Regulär ab ${kt.y} – vorziehbar für ⚗ ${num(c.rp)} + ${money(c.money)}` : `Kosten: ⚗ ${kt.rp}`}</small></div>`;
+    body += `<div class="iknow">${li('lock')}<b>Genaue Auswirkungen noch unbekannt</b><br>Erforschen Sie <b>„Wissen: ${esc(kw.n)}“</b> unter <i>Forschung → Wissenswertes</i>, um zu sehen, was jede Variante verbessert ▲ oder verschlechtert ▼.<br><small>${c.yrs ? `Regulär ab ${kt.y} – vorziehbar für ${li('flask')}${num(c.rp)} + ${money(c.money)}` : `Kosten: ${li('flask')}${kt.rp}`}</small></div>`;
     if (!f.s && !['q', 'morph', 'limits'].includes(k)) {
       const L = k === 'finish' ? FINISHES : listOf(f), cur = k === 'seats' ? (obj.seats < 0 ? Math.min(1, L.length - 1) : obj.seats) : (obj[k] || 0);
-      body += `<h4>Varianten</h4><div class="ilist">${L.map((x, i) => i === cur ? `<div class="iopt cur"><b>✓ ${esc(x.n)}</b></div>` : (k === 'finish' ? x.y <= S.y : ok(x)) ? `<button class="iopt" data-a="infoPick" data-o="${o}" data-k="${k}" data-v="${i}"><b>${esc(x.n)}</b></button>` : `<div class="iopt lock"><b>🔒 ${esc(x.n)}</b></div>`).join('')}</div>`;
+      body += `<h4>Varianten</h4><div class="ilist">${L.map((x, i) => i === cur ? `<div class="iopt cur"><b>✓ ${esc(x.n)}</b></div>` : (k === 'finish' ? x.y <= S.y : ok(x)) ? `<button class="iopt" data-a="infoPick" data-o="${o}" data-k="${k}" data-v="${i}"><b>${esc(x.n)}</b></button>` : `<div class="iopt lock"><b>${li('lock')}${esc(x.n)}</b></div>`).join('')}</div>`;
     }
-    modal(`<h3>ⓘ ${esc(title)}</h3><div class="ibody">${body}</div><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
+    modal(`<h3>${esc(title)}</h3><div class="ibody">${body}</div><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
     return;
   }
   if (k === 'q') {
@@ -168,10 +168,10 @@ function infoModal(el) {
     body += `<h4>Alle Varianten <small>(gegenüber Ihrer Wahl)</small></h4><div class="ilist">${L.map((x, i) => {
       if (i === cur) return `<div class="iopt cur"><b>✓ ${esc(x.n)}</b><small>aktuell gewählt</small></div>`;
       const okk = k === 'finish' ? x.y <= S.y : ok(x);
-      if (!okk) return `<div class="iopt lock"><b>🔒 ${esc(x.n)}</b><small>${esc(k === 'finish' ? 'ab ' + x.y : (x.need ? 'braucht bessere Nockenwelle' : lockText(x, S)))}</small></div>`;
+      if (!okk) return `<div class="iopt lock"><b>${li('lock')}${esc(x.n)}</b><small>${esc(k === 'finish' ? 'ab ' + x.y : (x.need ? 'braucht bessere Nockenwelle' : lockText(x, S)))}</small></div>`;
       const t = infoClone(obj); infoSetVal(t, k, i);
       return `<button class="iopt" data-a="infoPick" data-o="${o}" data-k="${k}" data-v="${i}"><b>${esc(x.n)}</b>${infoChips(infoDiff(o, base, infoMetrics(o, t), list), 3)}</button>`;
     }).join('')}</div>`;
   }
-  modal(`<h3>ⓘ ${esc(title)}</h3><div class="ibody">${body}</div><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
+  modal(`<h3>${esc(title)}</h3><div class="ibody">${body}</div><div class="btns"><button class="bp" data-a="closeModal">Schließen</button></div>`);
 }
